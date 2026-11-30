@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  @apply bg-slate-100 font-sans text-slate-900;
+}
+
+/* The rendered agreement: looks like a printed legal document. */
+.nda-document {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: #1e293b;
+}
+
+.nda-document h1 {
+  margin-bottom: 1.5rem;
+  text-align: center;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.nda-document h2 {
+  margin: 1.75rem 0 0.75rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.nda-document h3 {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.nda-document p,
+.nda-document ol {
+  margin-bottom: 0.85rem;
+}
+
+.nda-document ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+}
+
+.nda-document li {
+  margin-bottom: 0.75rem;
+  text-align: justify;
+}
+
+.nda-document a {
+  color: #4338ca;
+  text-decoration: underline;
+}
+
+.nda-document hr {
+  margin: 2.5rem 0;
+  border-color: #cbd5e1;
+}
+
+.nda-document table {
+  width: 100%;
+  margin: 1.25rem 0;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.nda-document th,
+.nda-document td {
+  border: 1px solid #cbd5e1;
+  padding: 0.6rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.nda-document th {
+  background: #f1f5f9;
+}
+
+/* Leave room to sign by hand on the printed copy. */
+.nda-document tr:first-child td,
+.nda-document tr:last-child td {
+  height: 2.75rem;
+}
+
+@media print {
+  @page {
+    margin: 2cm;
+  }
+
+  /* Keep the signature block on one page. */
+  .nda-document table,
+  .nda-document tr {
+    break-inside: avoid;
+  }
+
+  .nda-document hr {
+    break-after: page;
+    border: 0;
+    margin: 0;
+  }
+}
