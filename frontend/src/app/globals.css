@@ -93,10 +93,14 @@ body {
     margin: 2cm;
   }
 
-  /* Keep the signature block on one page. */
+  /* Keep the signature block on one page, together with the "By signing…" line above it. */
   .nda-document table,
   .nda-document tr {
     break-inside: avoid;
+  }
+
+  .nda-document p:has(+ table) {
+    break-after: avoid;
   }
 
   .nda-document hr {

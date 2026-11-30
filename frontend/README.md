@@ -16,6 +16,16 @@ npm run dev
 
 Then open http://localhost:3000.
 
+## Test it
+
+```bash
+npm test             # unit tests for the document builder (Vitest)
+npm run test:e2e     # browser checks in Chromium (Playwright); starts the dev server itself
+```
+
+The first time, install the browser with `npx playwright install chromium`.
+The browser checks save screenshots and a sample PDF in `test-results/`.
+
 ## How it works
 
 - `src/app/page.tsx` reads the Standard Terms from `../templates/Mutual-NDA.md` at build time.

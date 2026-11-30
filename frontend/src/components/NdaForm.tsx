@@ -5,19 +5,44 @@ import type { NdaFormData, Party } from "@/lib/nda";
 
 type Props = {
   data: NdaFormData;
-  onChange: (data: NdaFormData) => void;
+  /** Receives a function that derives the new form data from the latest data (like React's setState). */
+  onChange: (update: (data: NdaFormData) => NdaFormData) => void;
+  /** Locks every input, e.g. while the page is still loading. */
+  disabled?: boolean;
 };
 
 const inputClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200";
+  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 disabled:cursor-wait";
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <label className="block space-y-1">
+/**
+ * A labelled form field. Wraps a single input in a <label>; with `group`, wraps a set of
+ * inputs (e.g. radio buttons that have their own labels) in a named group instead,
+ * since labels can't be nested.
+ */
+function Field({
+  label,
+  hint,
+  group = false,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  group?: boolean;
+  children: React.ReactNode;
+}) {
+  const content = (
+    <>
       <span className="text-sm font-medium text-slate-800">{label}</span>
       {children}
       {hint && <span className="block text-xs text-slate-500">{hint}</span>}
-    </label>
+    </>
+  );
+  return group ? (
+    <div role="group" aria-label={label} className="block space-y-1">
+      {content}
+    </div>
+  ) : (
+    <label className="block space-y-1">{content}</label>
   );
 }
 
@@ -91,10 +116,10 @@ function PartyFields({
 }: {
   label: string;
   party: Party;
-  onChange: (party: Party) => void;
+  onChange: (key: keyof Party, value: string) => void;
 }) {
   const set = (key: keyof Party) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-    onChange({ ...party, [key]: e.target.value });
+    onChange(key, e.target.value);
 
   return (
     <Section title={label}>
@@ -122,82 +147,88 @@ function PartyFields({
   );
 }
 
-export default function NdaForm({ data, onChange }: Props) {
+export default function NdaForm({ data, onChange, disabled = false }: Props) {
+  // Always build on the latest data, so two quick changes can never overwrite each other.
   const update = <K extends keyof NdaFormData>(key: K, value: NdaFormData[K]) =>
-    onChange({ ...data, [key]: value });
+    onChange((d) => ({ ...d, [key]: value }));
+  const updateParty = (party: "party1" | "party2") => (key: keyof Party, value: string) =>
+    onChange((d) => ({ ...d, [party]: { ...d[party], [key]: value } }));
 
   return (
-    <form className="space-y-6" onSubmit={(e) => e.preventDefault()}>
-      <Section title="Agreement">
-        <Field label="Purpose" hint="How Confidential Information may be used.">
-          <textarea
-            className={inputClass}
-            rows={3}
-            value={data.purpose}
-            onChange={(e) => update("purpose", e.target.value)}
-          />
-        </Field>
-        <Field label="Effective date">
-          <input
-            type="date"
-            className={inputClass}
-            value={data.effectiveDate}
-            onChange={(e) => update("effectiveDate", e.target.value)}
-          />
-        </Field>
-        <Field label="MNDA term" hint="How long this agreement lasts.">
-          <TermChoice
-            name="mndaTerm"
-            yearsSelected={data.mndaTerm === "expires"}
-            years={data.mndaTermYears}
-            yearsLabel="year(s) from the Effective Date"
-            otherLabel="Until terminated"
-            onSelect={(useYears) => update("mndaTerm", useYears ? "expires" : "untilTerminated")}
-            onYears={(n) => update("mndaTermYears", n)}
-          />
-        </Field>
-        <Field label="Term of confidentiality" hint="How long Confidential Information stays protected.">
-          <TermChoice
-            name="confidentialityTerm"
-            yearsSelected={data.confidentialityTerm === "years"}
-            years={data.confidentialityTermYears}
-            yearsLabel="year(s) from the Effective Date"
-            otherLabel="In perpetuity"
-            onSelect={(useYears) => update("confidentialityTerm", useYears ? "years" : "perpetuity")}
-            onYears={(n) => update("confidentialityTermYears", n)}
-          />
-        </Field>
-      </Section>
+    <form onSubmit={(e) => e.preventDefault()}>
+      {/* Disabling the outer fieldset locks every input inside it at once. */}
+      <fieldset disabled={disabled} className="min-w-0 space-y-6">
+        <Section title="Agreement">
+          <Field label="Purpose" hint="How Confidential Information may be used.">
+            <textarea
+              className={inputClass}
+              rows={3}
+              value={data.purpose}
+              onChange={(e) => update("purpose", e.target.value)}
+            />
+          </Field>
+          <Field label="Effective date">
+            <input
+              type="date"
+              className={inputClass}
+              value={data.effectiveDate}
+              onChange={(e) => update("effectiveDate", e.target.value)}
+            />
+          </Field>
+          <Field group label="MNDA term" hint="How long this agreement lasts.">
+            <TermChoice
+              name="mndaTerm"
+              yearsSelected={data.mndaTerm === "expires"}
+              years={data.mndaTermYears}
+              yearsLabel="year(s) from the Effective Date"
+              otherLabel="Until terminated"
+              onSelect={(useYears) => update("mndaTerm", useYears ? "expires" : "untilTerminated")}
+              onYears={(n) => update("mndaTermYears", n)}
+            />
+          </Field>
+          <Field group label="Term of confidentiality" hint="How long Confidential Information stays protected.">
+            <TermChoice
+              name="confidentialityTerm"
+              yearsSelected={data.confidentialityTerm === "years"}
+              years={data.confidentialityTermYears}
+              yearsLabel="year(s) from the Effective Date"
+              otherLabel="In perpetuity"
+              onSelect={(useYears) => update("confidentialityTerm", useYears ? "years" : "perpetuity")}
+              onYears={(n) => update("confidentialityTermYears", n)}
+            />
+          </Field>
+        </Section>
 
-      <Section title="Governing law">
-        <Field label="State" hint="Whose laws govern the agreement.">
-          <input
-            className={inputClass}
-            value={data.governingLaw}
-            onChange={(e) => update("governingLaw", e.target.value)}
-            placeholder="Delaware"
-          />
-        </Field>
-        <Field label="Jurisdiction" hint="City or county and state of the courts.">
-          <input
-            className={inputClass}
-            value={data.jurisdiction}
-            onChange={(e) => update("jurisdiction", e.target.value)}
-            placeholder="New Castle, DE"
-          />
-        </Field>
-        <Field label="Modifications (optional)" hint="Any changes to the Standard Terms.">
-          <textarea
-            className={inputClass}
-            rows={2}
-            value={data.modifications}
-            onChange={(e) => update("modifications", e.target.value)}
-          />
-        </Field>
-      </Section>
+        <Section title="Governing law">
+          <Field label="State" hint="Whose laws govern the agreement.">
+            <input
+              className={inputClass}
+              value={data.governingLaw}
+              onChange={(e) => update("governingLaw", e.target.value)}
+              placeholder="Delaware"
+            />
+          </Field>
+          <Field label="Jurisdiction" hint="City or county and state of the courts.">
+            <input
+              className={inputClass}
+              value={data.jurisdiction}
+              onChange={(e) => update("jurisdiction", e.target.value)}
+              placeholder="New Castle, DE"
+            />
+          </Field>
+          <Field label="Modifications (optional)" hint="Any changes to the Standard Terms.">
+            <textarea
+              className={inputClass}
+              rows={2}
+              value={data.modifications}
+              onChange={(e) => update("modifications", e.target.value)}
+            />
+          </Field>
+        </Section>
 
-      <PartyFields label="Party 1" party={data.party1} onChange={(p) => update("party1", p)} />
-      <PartyFields label="Party 2" party={data.party2} onChange={(p) => update("party2", p)} />
+        <PartyFields label="Party 1" party={data.party1} onChange={updateParty("party1")} />
+        <PartyFields label="Party 2" party={data.party2} onChange={updateParty("party2")} />
+      </fieldset>
     </form>
   );
 }
