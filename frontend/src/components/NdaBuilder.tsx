@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import NdaForm from "@/components/NdaForm";
+import NdaChat from "@/components/NdaChat";
+import { coerceNdaFields, greetingMessage, newMessage, toApiMessages, type UiMessage } from "@/lib/chat";
+import { describeError, sendChat } from "@/lib/chatApi";
 import {
   buildNdaMarkdown,
   defaultNdaFormData,
@@ -13,12 +15,49 @@ import {
 } from "@/lib/nda";
 import { useIsHydrated } from "@/lib/useIsHydrated";
 
-/** Form on the left, live Mutual NDA preview on the right, with download buttons. */
+/** Chat with the assistant on the left, live Mutual NDA preview on the right, with download buttons. */
 export default function NdaBuilder({ standardTerms }: { standardTerms: string }) {
   const [data, setData] = useState<NdaFormData>(defaultNdaFormData);
-  // Text typed before React takes over the page gets mixed with the defaults,
-  // so the form and buttons stay locked until then (usually a split second).
+  // Nothing is saved: refreshing the page starts a new conversation and a blank agreement.
+  const [messages, setMessages] = useState<UiMessage[]>(() => [greetingMessage()]);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const requestRef = useRef<AbortController | null>(null);
+  // Text typed before React takes over the page would be lost,
+  // so the chat and buttons stay locked until then (usually a split second).
   const ready = useIsHydrated();
+
+  // Stop a request that's still running if the page is left.
+  useEffect(() => () => requestRef.current?.abort(), []);
+
+  /** Send the conversation so far, then show the reply and apply the assistant's changes. */
+  async function deliver(history: UiMessage[]) {
+    const request = new AbortController();
+    requestRef.current = request;
+    setPending(true);
+    setError(null);
+    try {
+      const result = await sendChat(
+        { messages: toApiMessages(history), fields: data, today: todayIsoDate() },
+        request.signal,
+      );
+      setData((current) => coerceNdaFields(result.fields, current));
+      setMessages((current) => [...current, newMessage("assistant", result.reply)]);
+    } catch (err) {
+      if (!request.signal.aborted) setError(describeError(err));
+    } finally {
+      if (!request.signal.aborted) setPending(false);
+    }
+  }
+
+  function handleSend(text: string) {
+    const history = [...messages, newMessage("user", text)];
+    setMessages(history);
+    void deliver(history);
+  }
+
+  // The failed message is still in the list, so retrying just sends the same conversation again.
+  const handleRetry = () => void deliver(messages);
 
   // Default the Effective Date to today. This runs in the browser only, after the
   // page loads, so the prerendered HTML doesn't bake in the date the site was built.
@@ -42,13 +81,20 @@ export default function NdaBuilder({ standardTerms }: { standardTerms: string })
 
   return (
     <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-8 lg:grid-cols-[400px_1fr] print:block print:p-0">
-      <aside className="print:hidden lg:sticky lg:top-8 lg:max-h-[calc(100vh-4rem)] lg:overflow-y-auto lg:pr-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="mb-1 text-lg font-semibold text-slate-900">Your details</h2>
-          <p className="mb-6 text-sm text-slate-500">
-            Fill in the form. The agreement on the right updates as you type.
+      <aside className="print:hidden lg:sticky lg:top-8 lg:h-[calc(100vh-4rem)]">
+        <div className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="mb-1 text-lg font-semibold text-navy">Draft with AI</h2>
+          <p className="mb-4 text-sm text-slate-500">
+            Answer the assistant&apos;s questions. The agreement on the right fills in as you chat.
           </p>
-          <NdaForm data={data} onChange={setData} disabled={!ready} />
+          <NdaChat
+            messages={messages}
+            pending={pending}
+            error={error}
+            disabled={!ready}
+            onSend={handleSend}
+            onRetry={handleRetry}
+          />
         </div>
       </aside>
 

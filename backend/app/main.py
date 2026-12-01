@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api.router import api_router
 from app.config import Settings, get_settings
 from app.db import init_db
+from app.errors import register_error_handlers
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -20,6 +21,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Pre-Legal", lifespan=lifespan)
     app.state.settings = settings
+    register_error_handlers(app)
     app.include_router(api_router)
     # Mounted last so it only handles paths no API route matched.
     # html=True serves index.html for folders and 404.html for unknown paths.
