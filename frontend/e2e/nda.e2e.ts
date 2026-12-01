@@ -1,62 +1,63 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { signInThroughUi } from "./helpers";
+import { conversation, mockChat, say, signInThroughUi, type FieldChanges } from "./helpers";
+
+// Every test fakes the chat API, so no test calls the real Claude.
 
 const preview = (page: Page) => page.locator("article.nda-document");
 const tableRow = (page: Page, label: string) => preview(page).locator("tr", { hasText: label });
+const messageBox = (page: Page) => page.getByLabel("Your message");
 
-/** Today as yyyy-mm-dd in local time, as the date input shows it. */
+/** Today as yyyy-mm-dd in local time. */
 function todayIso(): string {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
-/** Fill in every field of the form with realistic answers. */
-async function fillForm(page: Page) {
-  await page.getByLabel("Purpose").fill("Exploring a joint venture.");
-  await page.getByLabel(/^Effective date/).fill("2026-12-01");
-  await page.getByLabel(/^State/).fill("Delaware");
-  await page.getByLabel("Jurisdiction").fill("New Castle, DE");
-  await page.getByLabel("Modifications (optional)").fill("Section 8 is removed.\nNotices by email only.");
+/** Everything the assistant might fill in over a whole conversation. */
+const filledIn: FieldChanges = {
+  purpose: "Exploring a joint venture.",
+  effectiveDate: "2026-12-01",
+  governingLaw: "Delaware",
+  jurisdiction: "New Castle, DE",
+  modifications: "Section 8 is removed.\nNotices by email only.",
+  party1: { company: "Acme, Inc.", name: "Jane Doe", title: "CEO", noticeAddress: "legal@acme.com" },
+  party2: { company: "Globex", name: "John Roe", title: "CTO", noticeAddress: "1 Main St\nDover, DE" },
+};
 
-  const parties = [
-    { legend: "Party 1", company: "Acme, Inc.", name: "Jane Doe", title: "CEO", address: "legal@acme.com" },
-    { legend: "Party 2", company: "Globex", name: "John Roe", title: "CTO", address: "1 Main St\nDover, DE" },
-  ];
-  for (const p of parties) {
-    const group = page.getByRole("group", { name: p.legend });
-    await group.getByLabel("Company").fill(p.company);
-    await group.getByLabel("Signer name").fill(p.name);
-    await group.getByLabel("Title").fill(p.title);
-    await group.getByLabel("Notice address").fill(p.address);
-  }
-}
-
-test.beforeEach(async ({ page }) => {
+test("starts with a greeting, a blank NDA and no form", async ({ page }, testInfo) => {
+  await mockChat(page, () => ({ reply: "unused" }));
   await signInThroughUi(page);
-});
 
-test("shows the form and a blank NDA with placeholders", async ({ page }, testInfo) => {
   await expect(page).toHaveTitle("Mutual NDA Creator | Pre-Legal");
+  await expect(page.getByRole("heading", { name: "Draft with AI" })).toBeVisible();
+  await expect(conversation(page)).toContainText("I'll help you put together a Mutual NDA");
+  await expect(page.getByLabel("Purpose")).toHaveCount(0);
+
   await expect(preview(page).getByRole("heading", { level: 1, name: "Mutual Non-Disclosure Agreement" })).toBeVisible();
   await expect(preview(page)).toContainText("Governing Law: State of [Fill in state]");
   await expect(tableRow(page, "Print Name")).toContainText("[Name]");
-  await expect(preview(page).getByRole("heading", { name: "Standard Terms" })).toBeVisible();
   await expect(preview(page)).toContainText("Equitable Relief");
 
-  // Effective date defaults to today (set in the browser after load).
-  await expect(page.getByLabel(/^Effective date/)).toHaveValue(todayIso());
+  // Send stays off until something is typed.
+  await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
+  await messageBox(page).fill("   ");
+  await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
 
-  await page.screenshot({ path: testInfo.outputPath("1-blank.png") });
+  await page.screenshot({ path: testInfo.outputPath("1-start.png") });
 });
 
-test("updates the NDA live as the form is filled in", async ({ page }, testInfo) => {
-  await fillForm(page);
+test("the assistant's answers fill in the NDA", async ({ page }, testInfo) => {
+  await mockChat(page, () => ({ reply: "Great, I've filled that in. Anything to change?", changes: filledIn }));
+  await signInThroughUi(page);
+  await say(page, "Acme and Globex are exploring a joint venture.");
+
+  await expect(conversation(page)).toContainText("Acme and Globex are exploring a joint venture.");
+  await expect(conversation(page)).toContainText("Great, I've filled that in.");
+  await expect(messageBox(page)).toHaveValue("");
 
   const doc = preview(page);
-  // Each cover-page section must show exactly the typed value (not mixed with the default).
-  const sectionText = (heading: string) =>
-    doc.locator("h3", { hasText: heading }).locator("xpath=following-sibling::p[1]");
+  const sectionText = (heading: string) => doc.locator("h3", { hasText: heading }).locator("xpath=following-sibling::p[1]");
   await expect(sectionText("Purpose")).toHaveText("Exploring a joint venture.");
   await expect(sectionText("Effective Date")).toHaveText("December 1, 2026");
   await expect(doc).toContainText("Expires 1 year from the Effective Date.");
@@ -66,44 +67,131 @@ test("updates the NDA live as the form is filled in", async ({ page }, testInfo)
   await expect(tableRow(page, "Print Name")).toContainText("John Roe");
   await expect(tableRow(page, "Company")).toContainText("Acme, Inc.");
   await expect(tableRow(page, "Notice Address")).toContainText("1 Main St, Dover, DE");
-
   // Multi-line modifications keep their line break.
-  const mods = doc.locator("h3", { hasText: "MNDA Modifications" }).locator("xpath=following-sibling::p[1]");
-  await expect(mods.locator("br")).toHaveCount(1);
+  await expect(sectionText("MNDA Modifications").locator("br")).toHaveCount(1);
 
   await page.screenshot({ path: testInfo.outputPath("2-filled.png"), fullPage: true });
 });
 
-test("switching terms and editing the year boxes works", async ({ page }) => {
-  const term = page.getByRole("spinbutton", { name: "year(s) from the Effective Date (years)" });
+test("sends the conversation, current fields and today's date each turn", async ({ page }) => {
+  const bodies = await mockChat(page, (_, n) =>
+    n === 0
+      ? { reply: "Who signs for Acme?", changes: { party1: { company: "Acme, Inc." } } }
+      : { reply: "Thanks!", changes: { party1: { name: "Jane Doe" } } },
+  );
+  await signInThroughUi(page);
 
-  // Clear the box and type a new number: it must become 3, not 13.
-  await term.first().fill("");
-  await term.first().pressSequentially("3");
-  await expect(preview(page)).toContainText("Expires 3 years from the Effective Date.");
-  await term.first().blur();
-  await expect(term.first()).toHaveValue("3");
+  await say(page, "Acme and Globex");
+  await expect(conversation(page)).toContainText("Who signs for Acme?");
+  await say(page, "Jane Doe");
+  await expect(conversation(page)).toContainText("Thanks!");
 
-  await page.getByLabel("Until terminated").check();
+  // The greeting is never sent; the conversation starts with the user.
+  expect(bodies[0].messages).toEqual([{ role: "user", content: "Acme and Globex" }]);
+  expect(bodies[0].today).toBe(todayIso());
+  expect(bodies[0].fields.effectiveDate).toBe(todayIso()); // defaults to today
+  expect(bodies[0].fields.party1.company).toBe("");
+
+  expect(bodies[1].messages).toEqual([
+    { role: "user", content: "Acme and Globex" },
+    { role: "assistant", content: "Who signs for Acme?" },
+    { role: "user", content: "Jane Doe" },
+  ]);
+  // The fields from the first answer are sent back with the second message.
+  expect(bodies[1].fields.party1.company).toBe("Acme, Inc.");
+  await expect(tableRow(page, "Print Name")).toContainText("Jane Doe");
+});
+
+test("shows that the assistant is thinking and locks the message box meanwhile", async ({ page }) => {
+  let answer!: () => void;
+  const answered = new Promise<void>((resolve) => (answer = resolve));
+  await mockChat(page, async () => {
+    await answered;
+    return { reply: "Done thinking." };
+  });
+  await signInThroughUi(page);
+  await say(page, "Hello");
+
+  await expect(page.getByRole("status").filter({ hasText: "Assistant is thinking" })).toBeVisible();
+  await expect(messageBox(page)).toBeDisabled();
+
+  answer();
+  await expect(conversation(page)).toContainText("Done thinking.");
+  await expect(page.getByRole("status").filter({ hasText: "Assistant is thinking" })).toHaveCount(0);
+  await expect(messageBox(page)).toBeEnabled();
+  await expect(messageBox(page)).toBeFocused();
+});
+
+test("an error shows the server's message, and Try again resends the same message", async ({ page }) => {
+  const bodies = await mockChat(page, (_, n) =>
+    n === 0 ? { status: 429, detail: "The assistant is busy right now." } : { reply: "Back now. Who are the parties?" },
+  );
+  await signInThroughUi(page);
+  await say(page, "Hello");
+
+  const alert = page.getByRole("alert").filter({ hasText: "The assistant is busy right now." });
+  await expect(alert).toBeVisible();
+  await alert.getByRole("button", { name: "Try again" }).click();
+
+  await expect(conversation(page)).toContainText("Back now.");
+  await expect(alert).toHaveCount(0);
+  expect(bodies[1].messages).toEqual([{ role: "user", content: "Hello" }]);
+  // Not duplicated. Each bubble starts with a screen-reader-only "You: " or "Assistant: ".
+  await expect(conversation(page).getByText("You: Hello", { exact: true })).toHaveCount(1);
+});
+
+test("a lost connection shows a clear message", async ({ page }) => {
+  await mockChat(page, () => "network-error");
+  await signInThroughUi(page);
+  await say(page, "Hello");
+  await expect(page.getByRole("alert").filter({ hasText: "Couldn't reach the server" })).toBeVisible();
+});
+
+test("switching the agreement and confidentiality terms updates the NDA", async ({ page }) => {
+  await mockChat(page, () => ({
+    reply: "Done.",
+    changes: { mndaTerm: "untilTerminated", confidentialityTerm: "perpetuity" },
+  }));
+  await signInThroughUi(page);
+  await say(page, "Make it last until terminated, and keep things confidential forever.");
+
   await expect(preview(page)).toContainText("Continues until terminated in accordance with the terms of the MNDA.");
-  await expect(term.first()).toBeDisabled();
-
-  await page.getByLabel("In perpetuity").check();
   await expect(preview(page)).toContainText("In perpetuity.");
 });
 
-test("shows typed HTML and Markdown as plain text", async ({ page }) => {
+test("shows HTML and Markdown as plain text, in the chat and in the NDA", async ({ page }) => {
   const attack = '<img src=x onerror="window.__hacked=1"> **bold** | pipe';
-  await page.getByRole("group", { name: "Party 1" }).getByLabel("Company").fill(attack);
+  await mockChat(page, () => ({ reply: `Noted: ${attack}`, changes: { party1: { company: attack } } }));
+  await signInThroughUi(page);
+  await say(page, attack);
 
   await expect(tableRow(page, "Company")).toContainText(attack);
-  await expect(preview(page).locator("img")).toHaveCount(0);
+  await expect(conversation(page)).toContainText(`Noted: ${attack}`);
+  await expect(page.locator("img")).toHaveCount(0);
   await expect(tableRow(page, "Company").locator("strong")).toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as { __hacked?: number }).__hacked)).toBeUndefined();
 });
 
+test("Enter sends, Shift+Enter adds a new line", async ({ page }) => {
+  const bodies = await mockChat(page, () => ({ reply: "Got it." }));
+  await signInThroughUi(page);
+
+  await messageBox(page).fill("Line one");
+  await messageBox(page).press("Shift+Enter");
+  await messageBox(page).pressSequentially("Line two");
+  await expect(messageBox(page)).toHaveValue("Line one\nLine two");
+  expect(bodies).toHaveLength(0);
+
+  await messageBox(page).press("Enter");
+  await expect(conversation(page)).toContainText("Got it.");
+  expect(bodies[0].messages[0].content).toBe("Line one\nLine two");
+});
+
 test("Download Markdown saves the completed NDA", async ({ page }) => {
-  await fillForm(page);
+  await mockChat(page, () => ({ reply: "All set.", changes: filledIn }));
+  await signInThroughUi(page);
+  await say(page, "Fill it all in");
+  await expect(tableRow(page, "Company")).toContainText("Acme, Inc.");
 
   const [download] = await Promise.all([
     page.waitForEvent("download"),
@@ -120,7 +208,10 @@ test("Download Markdown saves the completed NDA", async ({ page }) => {
 });
 
 test("Download PDF opens the print dialog with only the agreement showing", async ({ page }, testInfo) => {
-  await fillForm(page);
+  await mockChat(page, () => ({ reply: "All set.", changes: filledIn }));
+  await signInThroughUi(page);
+  await say(page, "Fill it all in");
+  await expect(tableRow(page, "Company")).toContainText("Acme, Inc.");
 
   // Record the print call instead of opening a real dialog.
   await page.evaluate(() => {
@@ -131,9 +222,10 @@ test("Download PDF opens the print dialog with only the agreement showing", asyn
   await page.getByRole("button", { name: "Download PDF" }).click();
   expect(await page.evaluate(() => (window as unknown as { __printed: number }).__printed)).toBe(1);
 
-  // In print mode, the form, header and buttons are hidden; the agreement remains.
+  // In print mode, the chat, header and buttons are hidden; the agreement remains.
   await page.emulateMedia({ media: "print" });
-  await expect(page.getByRole("heading", { name: "Your details" })).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Draft with AI" })).toBeHidden();
+  await expect(messageBox(page)).toBeHidden();
   await expect(page.getByRole("button", { name: "Download PDF" })).toBeHidden();
   await expect(page.getByText("Mutual NDA Creator")).toBeHidden();
   await expect(preview(page)).toBeVisible();
@@ -144,14 +236,26 @@ test("Download PDF opens the print dialog with only the agreement showing", asyn
 
 test("works on a phone-sized screen", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("group", { name: "Party 1" }).getByLabel("Company").fill("Acme, Inc.");
+  await mockChat(page, () => ({ reply: "Noted.", changes: { party1: { company: "Acme, Inc." } } }));
+  await signInThroughUi(page);
+  await say(page, "Acme, Inc.");
   await expect(tableRow(page, "Company")).toContainText("Acme, Inc.");
-  // Typing straight after load must not wipe out the default Effective Date.
-  await expect(page.getByLabel(/^Effective date/)).toHaveValue(todayIso());
 
   // Nothing should force the page wider than the screen.
   const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(scrollWidth).toBeLessThanOrEqual(390);
 
   await page.screenshot({ path: testInfo.outputPath("4-mobile.png") });
+});
+
+test("refreshing the page starts a fresh conversation and a blank NDA", async ({ page }) => {
+  await mockChat(page, () => ({ reply: "Noted.", changes: { governingLaw: "Delaware" } }));
+  await signInThroughUi(page);
+  await say(page, "Delaware law please");
+  await expect(preview(page)).toContainText("Governing Law: State of Delaware");
+
+  await page.reload();
+  await expect(conversation(page)).toContainText("I'll help you put together a Mutual NDA");
+  await expect(conversation(page)).not.toContainText("Delaware law please");
+  await expect(preview(page)).toContainText("Governing Law: State of [Fill in state]");
 });
