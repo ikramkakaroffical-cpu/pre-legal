@@ -5,6 +5,15 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* Brand colours (see CLAUDE.md). Tailwind turns these into utilities like bg-secondary. */
+@theme {
+  --color-accent: #ecad0a;
+  --color-primary: #209dd7;
+  --color-secondary: #753991; /* submit buttons */
+  --color-navy: #032147; /* headings */
+  --color-muted: #888888; /* gray text */
+}
+
 body {
   @apply bg-slate-100 font-sans text-slate-900;
 }

@@ -1,0 +1,16 @@
+# Secrets: passed to the container at run time, never copied into the image.
+.env
+.env.*
+
+# Not needed in the build, and large.
+.git
+.claude
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+frontend/.next
+frontend/out
+frontend/test-results
+backend/data
+*.db

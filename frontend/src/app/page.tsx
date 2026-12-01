@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import AppHeader from "@/components/AppHeader";
+import AuthGate from "@/components/AuthGate";
 import NdaBuilder from "@/components/NdaBuilder";
 import { prepareStandardTerms } from "@/lib/nda";
 
@@ -11,16 +13,13 @@ const standardTerms = prepareStandardTerms(
 
 export default function Home() {
   return (
-    <div className="flex min-h-full flex-col bg-slate-100 print:bg-white">
-      <header className="border-b border-slate-200 bg-white print:hidden">
-        <div className="mx-auto flex max-w-7xl items-baseline gap-3 px-4 py-4">
-          <span className="text-lg font-bold text-slate-900">Pre-Legal</span>
-          <span className="text-sm text-slate-500">Mutual NDA Creator</span>
-        </div>
-      </header>
-      <main className="flex-1">
-        <NdaBuilder standardTerms={standardTerms} />
-      </main>
-    </div>
+    <AuthGate>
+      <div className="flex min-h-full flex-col bg-slate-100 print:bg-white">
+        <AppHeader />
+        <main className="flex-1">
+          <NdaBuilder standardTerms={standardTerms} />
+        </main>
+      </div>
+    </AuthGate>
   );
 }
