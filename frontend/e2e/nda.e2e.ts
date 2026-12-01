@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { signInThroughUi } from "./helpers";
 
 const preview = (page: Page) => page.locator("article.nda-document");
 const tableRow = (page: Page, label: string) => preview(page).locator("tr", { hasText: label });
@@ -32,7 +33,7 @@ async function fillForm(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await signInThroughUi(page);
 });
 
 test("shows the form and a blank NDA with placeholders", async ({ page }, testInfo) => {
