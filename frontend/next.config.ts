@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Build to plain files in out/, which the FastAPI backend serves.
+  output: "export",
+  // Each page becomes <route>/index.html, which FastAPI's StaticFiles serves for /<route>/.
+  trailingSlash: true,
   turbopack: {
     rules: {
       "*.css": {

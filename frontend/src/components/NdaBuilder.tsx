@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import NdaForm from "@/components/NdaForm";
@@ -11,13 +11,7 @@ import {
   todayIsoDate,
   type NdaFormData,
 } from "@/lib/nda";
-
-const noSubscription = () => () => {};
-
-/** False in the prerendered HTML and while hydrating; true once React controls the page. */
-function useIsHydrated(): boolean {
-  return useSyncExternalStore(noSubscription, () => true, () => false);
-}
+import { useIsHydrated } from "@/lib/useIsHydrated";
 
 /** Form on the left, live Mutual NDA preview on the right, with download buttons. */
 export default function NdaBuilder({ standardTerms }: { standardTerms: string }) {

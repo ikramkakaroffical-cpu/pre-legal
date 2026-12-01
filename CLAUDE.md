@@ -8,7 +8,7 @@ The available documents are covered in the templates.json file in the templates 
 
 @templates/templates.json
 
-The current implementation is a frontend-only prototype.
+The current implementation is the V1 foundation: a statically exported Next.js frontend served by a FastAPI backend in one Docker container, with a fake (browser-only) login and a temporary SQLite database. The backend exposes only `/api/health` so far.
 
 ## Development process
 
