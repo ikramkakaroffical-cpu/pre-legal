@@ -20,3 +20,27 @@ def test_limits_the_assistant_to_the_mutual_nda():
     prompt = build_system_prompt(date(2026, 12, 7), NdaFields())
     assert "only document you can prepare" in prompt
     assert "Never invent" in prompt
+
+
+def test_asks_one_question_at_a_time_through_every_field_in_order():
+    prompt = build_system_prompt(date(2026, 12, 7), NdaFields())
+    assert "exactly one question per message" in prompt
+    order = [
+        "party1.company",
+        "party1.name",
+        "party1.title",
+        "party1.noticeAddress",
+        "party2.company",
+        "party2.name",
+        "party2.title",
+        "party2.noticeAddress",
+        "(purpose)",
+        "(effectiveDate)",
+        "(mndaTerm)",
+        "(confidentialityTerm)",
+        "(governingLaw)",
+        "(jurisdiction)",
+        "(modifications)",
+    ]
+    positions = [prompt.index(field) for field in order]
+    assert positions == sorted(positions)

@@ -34,6 +34,7 @@ def test_returns_reply_and_merged_fields(client, fake_llm):
     assert data["fields"]["party2"]["company"] == "Globex"
     assert data["fields"]["governingLaw"] == ""  # untouched
     assert sorted(data["updated"]) == ["party1.company", "party2.company", "purpose"]
+    assert sorted(data["confirmed"]) == ["party1.company", "party2.company", "purpose"]
 
 
 def test_calls_claude_the_right_way(client, fake_llm):

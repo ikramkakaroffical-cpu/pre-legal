@@ -45,7 +45,13 @@ export async function mockChat(page: Page, handler: (body: ChatBody, n: number) 
       party1: { ...body.fields.party1, ...party1 },
       party2: { ...body.fields.party2, ...party2 },
     };
-    return route.fulfill({ json: { reply: turn.reply, fields, updated: [] } });
+    // Like the server, every given value counts as confirmed, even if it didn't change.
+    const confirmed = [
+      ...Object.keys(rest),
+      ...Object.keys(party1 ?? {}).map((key) => `party1.${key}`),
+      ...Object.keys(party2 ?? {}).map((key) => `party2.${key}`),
+    ];
+    return route.fulfill({ json: { reply: turn.reply, fields, updated: [], confirmed } });
   });
   return bodies;
 }

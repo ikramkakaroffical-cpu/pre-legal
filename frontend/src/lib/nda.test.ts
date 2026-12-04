@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildNdaMarkdown,
   defaultNdaFormData,
+  isBlankNda,
   ndaFileName,
   prepareStandardTerms,
   todayIsoDate,
@@ -175,5 +176,30 @@ describe("todayIsoDate", () => {
     expect(todayIsoDate()).toBe(
       `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`,
     );
+  });
+});
+
+describe("isBlankNda", () => {
+  const today = "2026-12-04";
+
+  it("is blank with the defaults, whether the date is unset or today", () => {
+    expect(isBlankNda(defaultNdaFormData, today)).toBe(true);
+    expect(isBlankNda({ ...defaultNdaFormData, effectiveDate: today }, today)).toBe(true);
+  });
+
+  it("is not blank once any detail is filled in", () => {
+    const filled: Partial<NdaFormData>[] = [
+      { party1: { ...defaultNdaFormData.party1, company: "Acme, Inc." } },
+      { party2: { ...defaultNdaFormData.party2, noticeAddress: "legal@globex.com" } },
+      { governingLaw: "Delaware" },
+      { purpose: "A joint venture." },
+      { effectiveDate: "2027-01-05" },
+      { mndaTerm: "untilTerminated" },
+      { confidentialityTermYears: 3 },
+      { modifications: "None of Section 8." },
+    ];
+    for (const change of filled) {
+      expect(isBlankNda({ ...defaultNdaFormData, effectiveDate: today, ...change }, today)).toBe(false);
+    }
   });
 });

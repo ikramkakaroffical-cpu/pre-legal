@@ -18,7 +18,7 @@ export type UiMessage = {
 export type ApiMessage = { role: ChatRole; content: string };
 
 export const NDA_GREETING =
-  "Hi! I'll help you put together a Mutual NDA. Tell me a bit about the situation: who are the two companies, and why do they want to share confidential information?";
+  "Hi! I'll walk you through your Mutual NDA one short question at a time, so you never have to guess what to write.\n\nLet's start with you: what is your company's full legal name? (For example: Acme, Inc.)";
 
 export function greetingMessage(): UiMessage {
   return { id: "greeting", role: "assistant", content: NDA_GREETING, local: true };

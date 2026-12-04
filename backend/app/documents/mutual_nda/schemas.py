@@ -111,3 +111,5 @@ class ChatResponse(BaseModel):
     reply: str
     fields: NdaFields
     updated: list[str]  # which fields changed this turn, e.g. ["purpose", "party1.company"]
+    # Which fields were set or confirmed this turn, including accepted defaults that didn't change.
+    confirmed: list[str]
