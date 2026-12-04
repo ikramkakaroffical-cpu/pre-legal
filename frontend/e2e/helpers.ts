@@ -1,14 +1,89 @@
 import { expect, type Page } from "@playwright/test";
 import type { NdaFormData, Party } from "../src/lib/nda";
 
-/** Sign in through the login page, the way a user would, and wait for the app to show. */
-export async function signInThroughUi(page: Page, email = "jane@acme.com", password = "anything") {
+export type SavedDraft = { id: number; documentType: string; title: string; state: unknown; updatedAt: string };
+
+/** The fake backend for accounts and saved documents, so tests can look inside it. */
+export type FakeAccount = { signedIn: boolean; email: string; drafts: SavedDraft[] };
+
+const accounts = new WeakMap<Page, FakeAccount>();
+
+/**
+ * Replace /api/auth/* and /api/drafts* with an in-memory fake (once per page; later calls return
+ * the same one). It keeps one account. The password "wrong password" fails to sign in, and the
+ * email "taken@acme.com" is already registered.
+ */
+export async function mockAccount(page: Page, { signedIn = false } = {}): Promise<FakeAccount> {
+  const existing = accounts.get(page);
+  if (existing) return existing;
+  const account: FakeAccount = { signedIn, email: "jane@acme.com", drafts: [] };
+  accounts.set(page, account);
+  let nextId = 1;
+  let clock = 0;
+  const now = () => new Date(Date.UTC(2026, 11, 4, 9, 0, clock++)).toISOString();
+
+  await page.route("**/api/auth/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/me")) {
+      return account.signedIn
+        ? route.fulfill({ json: { email: account.email } })
+        : route.fulfill({ status: 401, json: { detail: "Please sign in to continue." } });
+    }
+    if (path.endsWith("/signout")) {
+      account.signedIn = false;
+      return route.fulfill({ status: 204, body: "" });
+    }
+    const { email, password } = route.request().postDataJSON() as { email: string; password: string };
+    if (path.endsWith("/signin") && password === "wrong password") {
+      return route.fulfill({ status: 401, json: { detail: "That email and password don't match. Try again." } });
+    }
+    if (path.endsWith("/signup") && email === "taken@acme.com") {
+      return route.fulfill({ status: 409, json: { detail: "An account with this email already exists. Sign in instead." } });
+    }
+    account.signedIn = true;
+    account.email = email.trim().toLowerCase();
+    return route.fulfill({ status: path.endsWith("/signup") ? 201 : 200, json: { email: account.email } });
+  });
+
+  await page.route("**/api/drafts**", async (route) => {
+    const request = route.request();
+    const id = Number(new URL(request.url()).pathname.split("/").pop());
+    const summary = ({ id, documentType, title, updatedAt }: SavedDraft) => ({ id, documentType, title, updatedAt });
+    const found = account.drafts.find((d) => d.id === id);
+    switch (request.method()) {
+      case "GET":
+        if (Number.isNaN(id)) {
+          const newest = [...account.drafts].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+          return route.fulfill({ json: newest.map(summary) });
+        }
+        return found ? route.fulfill({ json: found }) : route.fulfill({ status: 404, json: { detail: "That document wasn't found." } });
+      case "POST": {
+        const draft = { ...request.postDataJSON(), id: nextId++, updatedAt: now() } as SavedDraft;
+        account.drafts.push(draft);
+        return route.fulfill({ status: 201, json: summary(draft) });
+      }
+      case "PUT":
+        if (!found) return route.fulfill({ status: 404, json: { detail: "That document wasn't found." } });
+        Object.assign(found, request.postDataJSON(), { updatedAt: now() });
+        return route.fulfill({ json: summary(found) });
+      case "DELETE":
+        account.drafts = account.drafts.filter((d) => d.id !== id);
+        return route.fulfill({ status: 204, body: "" });
+    }
+  });
+  return account;
+}
+
+/** Sign in through the sign-in page, the way a user would, and wait for the app to show. */
+export async function signInThroughUi(page: Page, email = "jane@acme.com", password = "correct horse") {
+  const account = await mockAccount(page);
   await page.goto("/login/");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((url) => url.pathname === "/");
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  return account;
 }
 
 export type ChatBody = {
