@@ -7,6 +7,8 @@ import { conversation, mockChat, say, signInThroughUi, type FieldChanges } from 
 const preview = (page: Page) => page.locator("article.nda-document");
 const tableRow = (page: Page, label: string) => preview(page).locator("tr", { hasText: label });
 const messageBox = (page: Page) => page.getByLabel("Your message");
+const emptyDocument = (page: Page) => page.getByText("Enter your information to fill the doc and get yours.");
+const GREETING = "I'll walk you through your Mutual NDA one short question at a time";
 
 /** Today as yyyy-mm-dd in local time. */
 function todayIso(): string {
@@ -25,19 +27,21 @@ const filledIn: FieldChanges = {
   party2: { company: "Globex", name: "John Roe", title: "CTO", noticeAddress: "1 Main St\nDover, DE" },
 };
 
-test("starts with a greeting, a blank NDA and no form", async ({ page }, testInfo) => {
+test("starts with the first question and an empty document area", async ({ page }, testInfo) => {
   await mockChat(page, () => ({ reply: "unused" }));
   await signInThroughUi(page);
 
   await expect(page).toHaveTitle("Mutual NDA Creator | Pre-Legal");
   await expect(page.getByRole("heading", { name: "Draft with AI" })).toBeVisible();
-  await expect(conversation(page)).toContainText("I'll help you put together a Mutual NDA");
+  await expect(conversation(page)).toContainText(GREETING);
+  await expect(conversation(page)).toContainText("what is your company's full legal name?");
   await expect(page.getByLabel("Purpose")).toHaveCount(0);
 
-  await expect(preview(page).getByRole("heading", { level: 1, name: "Mutual Non-Disclosure Agreement" })).toBeVisible();
-  await expect(preview(page)).toContainText("Governing Law: State of [Fill in state]");
-  await expect(tableRow(page, "Print Name")).toContainText("[Name]");
-  await expect(preview(page)).toContainText("Equitable Relief");
+  // No agreement and no download buttons until something is filled in.
+  await expect(emptyDocument(page)).toBeVisible();
+  await expect(preview(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Download PDF" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Download Markdown" })).toHaveCount(0);
 
   // Send stays off until something is typed.
   await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
@@ -248,14 +252,57 @@ test("works on a phone-sized screen", async ({ page }, testInfo) => {
   await page.screenshot({ path: testInfo.outputPath("4-mobile.png") });
 });
 
-test("refreshing the page starts a fresh conversation and a blank NDA", async ({ page }) => {
+test("the agreement appears with the first filled-in detail, with blanks for the rest", async ({ page }, testInfo) => {
+  await mockChat(page, () => ({
+    reply: "Got it: Acme, Inc. What is your full name, as the person signing? (For example: Jane Doe)",
+    changes: { party1: { company: "Acme, Inc." } },
+  }));
+  await signInThroughUi(page);
+  await say(page, "Acme, Inc.");
+
+  await expect(emptyDocument(page)).toHaveCount(0);
+  await expect(preview(page).getByRole("heading", { level: 1, name: "Mutual Non-Disclosure Agreement" })).toBeVisible();
+  await expect(tableRow(page, "Company")).toContainText("Acme, Inc.");
+  await expect(tableRow(page, "Print Name")).toContainText("[Name]");
+  await expect(preview(page)).toContainText("Governing Law: State of [Fill in state]");
+  await expect(preview(page)).toContainText("Equitable Relief");
+  await expect(page.getByRole("button", { name: "Download PDF" })).toBeVisible();
+
+  await page.screenshot({ path: testInfo.outputPath("1b-first-detail.png") });
+});
+
+test("a reply that fills in nothing keeps the document area empty", async ({ page }) => {
+  await mockChat(page, () => ({ reply: "No problem. What is your company's full legal name?" }));
+  await signInThroughUi(page);
+  await say(page, "Hi, what do you need from me?");
+
+  await expect(conversation(page)).toContainText("No problem.");
+  await expect(emptyDocument(page)).toBeVisible();
+  await expect(preview(page)).toHaveCount(0);
+});
+
+test("on a wide screen the document is on the left and the chat takes at least half the width", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockChat(page, () => ({ reply: "unused" }));
+  await signInThroughUi(page);
+
+  const docBox = (await emptyDocument(page).boundingBox())!;
+  const chatBox = (await conversation(page).boundingBox())!;
+  expect(docBox.x).toBeLessThan(chatBox.x);
+  // The chat panel (heading + conversation) is the larger half.
+  const panel = (await page.locator("aside").boundingBox())!;
+  expect(panel.width).toBeGreaterThanOrEqual(1440 / 2 - 40);
+});
+
+test("refreshing the page starts a fresh conversation and an empty document", async ({ page }) => {
   await mockChat(page, () => ({ reply: "Noted.", changes: { governingLaw: "Delaware" } }));
   await signInThroughUi(page);
   await say(page, "Delaware law please");
   await expect(preview(page)).toContainText("Governing Law: State of Delaware");
 
   await page.reload();
-  await expect(conversation(page)).toContainText("I'll help you put together a Mutual NDA");
+  await expect(conversation(page)).toContainText(GREETING);
   await expect(conversation(page)).not.toContainText("Delaware law please");
-  await expect(preview(page)).toContainText("Governing Law: State of [Fill in state]");
+  await expect(emptyDocument(page)).toBeVisible();
+  await expect(preview(page)).toHaveCount(0);
 });

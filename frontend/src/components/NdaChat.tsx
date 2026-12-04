@@ -58,13 +58,13 @@ export default function NdaChat({ messages, pending, error, disabled = false, on
         role="log"
         aria-live="polite"
         aria-label="Conversation"
-        className="max-h-96 min-h-48 flex-1 space-y-3 overflow-y-auto pr-1 lg:max-h-none"
+        className="max-h-[60vh] min-h-64 flex-1 space-y-4 overflow-y-auto pr-1 lg:max-h-none"
       >
         {messages.map((message) => (
           <div key={message.id} className={message.role === "user" ? "flex justify-end" : "flex justify-start"}>
             {/* Plain text only: never render the assistant's or user's words as HTML or Markdown. */}
             <p
-              className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-sm ${
+              className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-5 py-3 text-base leading-relaxed lg:text-lg ${
                 message.role === "user"
                   ? "rounded-br-sm bg-primary text-white"
                   : "rounded-bl-sm bg-slate-100 text-slate-800"
@@ -76,14 +76,14 @@ export default function NdaChat({ messages, pending, error, disabled = false, on
           </div>
         ))}
         {pending && (
-          <p role="status" className="text-sm text-muted">
+          <p role="status" className="text-base text-muted">
             Assistant is thinking…
           </p>
         )}
       </div>
 
       {error && (
-        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-base text-red-800">
           <p>{error}</p>
           <button
             type="button"
@@ -96,31 +96,31 @@ export default function NdaChat({ messages, pending, error, disabled = false, on
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-4 border-t border-slate-200 pt-4">
-        <label htmlFor="chat-input" className="block text-sm font-medium text-slate-700">
+      <form onSubmit={handleSubmit} className="mt-6">
+        <label htmlFor="chat-input" className="sr-only">
           Your message
         </label>
         <textarea
           id="chat-input"
           ref={inputRef}
-          rows={3}
+          rows={2}
           maxLength={MAX_LENGTH}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={handleKeyDown}
           disabled={locked}
-          placeholder="e.g. Acme and Globex want to share product plans…"
+          placeholder="Type your answer…"
           aria-describedby="chat-input-hint"
-          className="mt-1 block w-full resize-none rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:cursor-wait disabled:bg-slate-50"
+          className="block w-full resize-none rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:cursor-wait disabled:bg-slate-50 lg:text-lg"
         />
-        <div className="mt-2 flex items-center justify-between gap-3">
-          <span id="chat-input-hint" className="text-xs text-muted">
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <span id="chat-input-hint" className="text-sm text-muted">
             Enter to send, Shift+Enter for a new line
           </span>
           <button
             type="submit"
             disabled={locked || !text.trim()}
-            className="rounded-md bg-secondary px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg bg-secondary px-6 py-2.5 text-base font-semibold text-white shadow-sm hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             Send
           </button>

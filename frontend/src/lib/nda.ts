@@ -52,6 +52,28 @@ export function todayIsoDate(): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+/**
+ * True while nothing has been filled in yet: every field still has its default value.
+ * The Effective Date counts as untouched while it is blank or today (the automatic default).
+ */
+export function isBlankNda(data: NdaFormData, today: string): boolean {
+  const d = defaultNdaFormData;
+  const isEmptyParty = (p: Party) => !p.name && !p.title && !p.company && !p.noticeAddress;
+  return (
+    (data.effectiveDate === "" || data.effectiveDate === today) &&
+    data.purpose === d.purpose &&
+    data.mndaTerm === d.mndaTerm &&
+    data.mndaTermYears === d.mndaTermYears &&
+    data.confidentialityTerm === d.confidentialityTerm &&
+    data.confidentialityTermYears === d.confidentialityTermYears &&
+    data.governingLaw === d.governingLaw &&
+    data.jurisdiction === d.jurisdiction &&
+    data.modifications === d.modifications &&
+    isEmptyParty(data.party1) &&
+    isEmptyParty(data.party2)
+  );
+}
+
 /** "2026-11-30" -> "November 30, 2026". */
 function formatDate(isoDate: string): string {
   return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString("en-US", {

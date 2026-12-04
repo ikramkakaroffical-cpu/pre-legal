@@ -12,7 +12,7 @@ export default function AppHeader() {
 
   return (
     <header className="border-b border-slate-200 bg-white print:hidden">
-      <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-4">
+      <div className="flex items-center gap-3 px-4 py-4 lg:px-8">
         <span className="text-lg font-bold text-navy">Pre-Legal</span>
         <span className="text-sm text-slate-500">Mutual NDA Creator</span>
         <button

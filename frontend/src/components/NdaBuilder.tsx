@@ -9,13 +9,14 @@ import { describeError, sendChat } from "@/lib/chatApi";
 import {
   buildNdaMarkdown,
   defaultNdaFormData,
+  isBlankNda,
   ndaFileName,
   todayIsoDate,
   type NdaFormData,
 } from "@/lib/nda";
 import { useIsHydrated } from "@/lib/useIsHydrated";
 
-/** Chat with the assistant on the left, live Mutual NDA preview on the right, with download buttons. */
+/** Live Mutual NDA preview (with download buttons) on the left, chat with the assistant on the right. */
 export default function NdaBuilder({ standardTerms }: { standardTerms: string }) {
   const [data, setData] = useState<NdaFormData>(defaultNdaFormData);
   // Nothing is saved: refreshing the page starts a new conversation and a blank agreement.
@@ -79,13 +80,56 @@ export default function NdaBuilder({ standardTerms }: { standardTerms: string })
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }
 
+  // The document area stays empty until the assistant fills in the first detail.
+  const blank = isBlankNda(data, todayIsoDate());
+
+  // Wide screens: document on the left, chat on the right taking a bit more than half the width.
+  // Small screens: chat first, document below it.
   return (
-    <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-8 lg:grid-cols-[400px_1fr] print:block print:p-0">
-      <aside className="print:hidden lg:sticky lg:top-8 lg:h-[calc(100vh-4rem)]">
-        <div className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="mb-1 text-lg font-semibold text-navy">Draft with AI</h2>
-          <p className="mb-4 text-sm text-slate-500">
-            Answer the assistant&apos;s questions. The agreement on the right fills in as you chat.
+    <div className="grid w-full gap-6 px-4 py-6 lg:grid-cols-[minmax(0,9fr)_minmax(0,11fr)] lg:px-8 print:block print:p-0">
+      <section className="order-2 min-w-0 lg:order-1">
+        {blank ? (
+          <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 p-10 text-center lg:h-[calc(100vh-7.5rem)] print:hidden">
+            <h2 className="text-2xl font-semibold text-navy">Your Mutual NDA will appear here</h2>
+            <p className="mt-3 max-w-sm text-lg text-slate-500">
+              Enter your information to fill the doc and get yours.
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="mb-4 flex flex-wrap items-center justify-end gap-3 print:hidden">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                disabled={!ready}
+                className="rounded-lg bg-secondary px-5 py-2.5 text-base font-semibold text-white shadow-sm hover:opacity-90 disabled:cursor-wait disabled:opacity-60"
+              >
+                Download PDF
+              </button>
+              <button
+                type="button"
+                onClick={downloadMarkdown}
+                disabled={!ready}
+                className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-base font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
+              >
+                Download Markdown
+              </button>
+            </div>
+            <article className="nda-document rounded-2xl bg-white px-8 py-10 shadow-sm ring-1 ring-slate-200 sm:px-12 print:p-0 print:shadow-none print:ring-0">
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>{markdown}</ReactMarkdown>
+            </article>
+            <p className="mt-3 text-center text-sm text-slate-500 print:hidden">
+              “Download PDF” opens your browser’s print window. Choose “Save as PDF” as the destination.
+            </p>
+          </>
+        )}
+      </section>
+
+      <aside className="order-1 print:hidden lg:sticky lg:top-6 lg:order-2 lg:h-[calc(100vh-7.5rem)] lg:self-start">
+        <div className="flex h-full flex-col rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 lg:p-8">
+          <h2 className="text-2xl font-semibold text-navy">Draft with AI</h2>
+          <p className="mb-6 mt-1 text-base text-slate-500">
+            Answer each question. Your NDA builds itself as you go.
           </p>
           <NdaChat
             messages={messages}
@@ -97,33 +141,6 @@ export default function NdaBuilder({ standardTerms }: { standardTerms: string })
           />
         </div>
       </aside>
-
-      <section className="min-w-0">
-        <div className="mb-4 flex flex-wrap items-center justify-end gap-3 print:hidden">
-          <button
-            type="button"
-            onClick={() => window.print()}
-            disabled={!ready}
-            className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-wait disabled:opacity-60"
-          >
-            Download PDF
-          </button>
-          <button
-            type="button"
-            onClick={downloadMarkdown}
-            disabled={!ready}
-            className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
-          >
-            Download Markdown
-          </button>
-        </div>
-        <article className="nda-document rounded-xl border border-slate-200 bg-white px-8 py-10 shadow-sm sm:px-14 print:border-0 print:p-0 print:shadow-none">
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{markdown}</ReactMarkdown>
-        </article>
-        <p className="mt-3 text-center text-xs text-slate-500 print:hidden">
-          “Download PDF” opens your browser’s print window. Choose “Save as PDF” as the destination.
-        </p>
-      </section>
     </div>
   );
 }
