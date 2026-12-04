@@ -56,6 +56,61 @@ export async function mockChat(page: Page, handler: (body: ChatBody, n: number) 
   return bodies;
 }
 
+/**
+ * Replace the real /api/select (choosing a document). The handler gets each request body and its
+ * number, and returns the reply plus the chosen document's id (or null). Returns the bodies sent.
+ */
+export async function mockSelect(
+  page: Page,
+  handler: (body: { messages: ChatBody["messages"]; today: string }, n: number) => { reply: string; documentId: string | null },
+) {
+  const bodies: { messages: ChatBody["messages"]; today: string }[] = [];
+  await page.route("**/api/select", async (route) => {
+    const body = route.request().postDataJSON();
+    bodies.push(body);
+    return route.fulfill({ json: handler(body, bodies.length - 1) });
+  });
+  return bodies;
+}
+
+/** Choose a document through the chat (with /api/select faked) and wait until it is chosen. */
+export async function chooseDocument(page: Page, documentId: string, text = "I need a document") {
+  await mockSelect(page, () => ({ reply: "Great, let's draft it.", documentId }));
+  await say(page, text);
+  await expect(page.getByRole("button", { name: "Start over" })).toBeVisible();
+}
+
+export type DocumentBody = {
+  messages: ChatBody["messages"];
+  fields: { values: Record<string, string>; parties: Record<string, Partial<Party>> };
+  today: string;
+};
+
+/** What a mocked document chat turn returns: a reply plus the values and party details to set. */
+export type DocumentTurn = { reply: string; values?: Record<string, string>; parties?: Record<string, Partial<Party>> };
+
+/**
+ * Replace the real /api/documents/<id>/chat. The handler's values and party details are
+ * merged into the request's fields, as the server does.
+ */
+export async function mockDocumentChat(page: Page, handler: (body: DocumentBody, n: number) => DocumentTurn) {
+  const bodies: DocumentBody[] = [];
+  await page.route("**/api/documents/*/chat", async (route) => {
+    const body = route.request().postDataJSON() as DocumentBody;
+    bodies.push(body);
+    const turn = handler(body, bodies.length - 1);
+    const parties = { ...body.fields.parties };
+    for (const [key, details] of Object.entries(turn.parties ?? {})) parties[key] = { ...parties[key], ...details };
+    const confirmed = [
+      ...Object.keys(turn.values ?? {}),
+      ...Object.entries(turn.parties ?? {}).flatMap(([key, details]) => Object.keys(details).map((d) => `${key}.${d}`)),
+    ];
+    const fields = { values: { ...body.fields.values, ...turn.values }, parties };
+    return route.fulfill({ json: { reply: turn.reply, fields, updated: confirmed, confirmed } });
+  });
+  return bodies;
+}
+
 /** Type a message in the chat and send it. */
 export async function say(page: Page, text: string) {
   await page.getByLabel("Your message").fill(text);

@@ -17,11 +17,24 @@ export type UiMessage = {
 
 export type ApiMessage = { role: ChatRole; content: string };
 
-export const NDA_GREETING =
-  "Hi! I'll walk you through your Mutual NDA one short question at a time, so you never have to guess what to write.\n\nLet's start with you: what is your company's full legal name? (For example: Acme, Inc.)";
+/** The opening message: which document? Lists what Pre-Legal can draft. */
+export function selectionGreeting(documentNames: string[]): string {
+  return `Hi! What document do you need? I can draft: ${documentNames.join(", ")}.\n\nTell me which one, or just describe your situation and I'll suggest the best fit. Then I'll walk you through it one short question at a time, so you never have to guess what to write.`;
+}
 
-export function greetingMessage(): UiMessage {
-  return { id: "greeting", role: "assistant", content: NDA_GREETING, local: true };
+/** The Mutual NDA's first question, shown as soon as the user chooses it. */
+export const NDA_FIRST_QUESTION =
+  "Let's start with you: what is your company's full legal name? (For example: Acme, Inc.)";
+
+/** A message shown in the chat but never sent to the server. */
+export function localMessage(content: string): UiMessage {
+  nextId += 1;
+  return { id: `local-${nextId}`, role: "assistant", content, local: true };
+}
+
+/** Every message so far, marked as shown-only, so a newly chosen document's chat starts fresh. */
+export function markAllLocal(messages: UiMessage[]): UiMessage[] {
+  return messages.map((message) => ({ ...message, local: true }));
 }
 
 let nextId = 0;

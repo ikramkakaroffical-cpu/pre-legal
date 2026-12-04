@@ -7,8 +7,10 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-# backend/app/config.py -> the repo root, where .env lives.
-ROOT_ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+# backend/app/config.py -> the repo root, where .env and templates/ live.
+REPO_ROOT = Path(__file__).resolve().parents[2]
+ROOT_ENV_FILE = REPO_ROOT / ".env"
+DEFAULT_SPECS_PATH = REPO_ROOT / "templates" / "document-specs.json"
 
 
 @dataclass(frozen=True)
@@ -16,6 +18,8 @@ class Settings:
     db_path: Path
     static_dir: Path
     claude_api_key: str | None = None
+    # What to ask for each document type. The Docker image sets its own path.
+    specs_path: Path = DEFAULT_SPECS_PATH
 
 
 @cache
@@ -29,4 +33,5 @@ def get_settings() -> Settings:
         db_path=Path(os.environ.get("PRELEGAL_DB_PATH", "data/pre-legal.db")),
         static_dir=Path(os.environ.get("PRELEGAL_STATIC_DIR", "../frontend/out")),
         claude_api_key=os.environ.get("CLAUDE_API_KEY") or None,
+        specs_path=Path(os.environ.get("PRELEGAL_SPECS_PATH", DEFAULT_SPECS_PATH)),
     )

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { conversation, mockChat, say, signInThroughUi, type FieldChanges } from "./helpers";
+import { chooseDocument, conversation, mockChat, say, signInThroughUi, type FieldChanges } from "./helpers";
 
 // Every test fakes the chat API, so no test calls the real Claude.
 
@@ -8,7 +8,7 @@ const preview = (page: Page) => page.locator("article.nda-document");
 const tableRow = (page: Page, label: string) => preview(page).locator("tr", { hasText: label });
 const messageBox = (page: Page) => page.getByLabel("Your message");
 const emptyDocument = (page: Page) => page.getByText("Enter your information to fill the doc and get yours.");
-const GREETING = "I'll walk you through your Mutual NDA one short question at a time";
+const GREETING = "Let's start with you: what is your company's full legal name?";
 
 /** Today as yyyy-mm-dd in local time. */
 function todayIso(): string {
@@ -30,8 +30,9 @@ const filledIn: FieldChanges = {
 test("starts with the first question and an empty document area", async ({ page }, testInfo) => {
   await mockChat(page, () => ({ reply: "unused" }));
   await signInThroughUi(page);
+  await chooseDocument(page, "mutual-nda");
 
-  await expect(page).toHaveTitle("Mutual NDA Creator | Pre-Legal");
+  await expect(page).toHaveTitle("Legal Document Creator | Pre-Legal");
   await expect(page.getByRole("heading", { name: "Draft with AI" })).toBeVisible();
   await expect(conversation(page)).toContainText(GREETING);
   await expect(conversation(page)).toContainText("what is your company's full legal name?");
@@ -54,6 +55,7 @@ test("starts with the first question and an empty document area", async ({ page 
 test("the assistant's answers fill in the NDA", async ({ page }, testInfo) => {
   await mockChat(page, () => ({ reply: "Great, I've filled that in. Anything to change?", changes: filledIn }));
   await signInThroughUi(page);
+  await chooseDocument(page, "mutual-nda");
   await say(page, "Acme and Globex are exploring a joint venture.");
 
   await expect(conversation(page)).toContainText("Acme and Globex are exploring a joint venture.");
@@ -84,6 +86,7 @@ test("sends the conversation, current fields and today's date each turn", async 
       : { reply: "Thanks!", changes: { party1: { name: "Jane Doe" } } },
   );
   await signInThroughUi(page);
+  await chooseDocument(page, "mutual-nda");
 
   await say(page, "Acme and Globex");
   await expect(conversation(page)).toContainText("Who signs for Acme?");
@@ -114,6 +117,7 @@ test("shows that the assistant is thinking and locks the message box meanwhile",
     return { reply: "Done thinking." };
   });
   await signInThroughUi(page);
+  await chooseDocument(page, "mutual-nda");
   await say(page, "Hello");
 
   await expect(page.getByRole("status").filter({ hasText: "Assistant is thinking" })).toBeVisible();
@@ -131,6 +135,7 @@ test("an error shows the server's message, and Try again resends the same messag
     n === 0 ? { status: 429, detail: "The assistant is busy right now." } : { reply: "Back now. Who are the parties?" },
   );
   await signInThroughUi(page);
+  await chooseDocument(page, "mutual-nda");
   await say(page, "Hello");
 
   const alert = page.getByRole("alert").filter({ hasText: "The assistant is busy right now." });
@@ -147,6 +152,7 @@ test("an error shows the server's message, and Try again resends the same messag
 test("a lost connection shows a clear message", async ({ page }) => {
   await mockChat(page, () => "network-error");
   await signInThroughUi(page);
+  await chooseDocument(page, "mutual-nda");
   await say(page, "Hello");
   await expect(page.getByRole("alert").filter({ hasText: "Couldn't reach the server" })).toBeVisible();
 });
@@ -157,6 +163,7 @@ test("switching the agreement and confidentiality terms updates the NDA", async 
     changes: { mndaTerm: "untilTerminated", confidentialityTerm: "perpetuity" },
   }));
   await signInThroughUi(page);
+  await chooseDocument(page, "mutual-nda");
   await say(page, "Make it last until terminated, and keep things confidential forever.");
 
   await expect(preview(page)).toContainText("Continues until terminated in accordance with the terms of the MNDA.");
@@ -167,6 +174,7 @@ test("shows HTML and Markdown as plain text, in the chat and in the NDA", async 
   const attack = '<img src=x onerror="window.__hacked=1"> **bold** | pipe';
   await mockChat(page, () => ({ reply: `Noted: ${attack}`, changes: { party1: { company: attack } } }));
   await signInThroughUi(page);
+  await chooseDocument(page, "mutual-nda");
   await say(page, attack);
 
   await expect(tableRow(page, "Company")).toContainText(attack);
@@ -179,6 +187,7 @@ test("shows HTML and Markdown as plain text, in the chat and in the NDA", async 
 test("Enter sends, Shift+Enter adds a new line", async ({ page }) => {
   const bodies = await mockChat(page, () => ({ reply: "Got it." }));
   await signInThroughUi(page);
+  await chooseDocument(page, "mutual-nda");
 
   await messageBox(page).fill("Line one");
   await messageBox(page).press("Shift+Enter");
@@ -194,6 +203,7 @@ test("Enter sends, Shift+Enter adds a new line", async ({ page }) => {
 test("Download Markdown saves the completed NDA", async ({ page }) => {
   await mockChat(page, () => ({ reply: "All set.", changes: filledIn }));
   await signInThroughUi(page);
+  await chooseDocument(page, "mutual-nda");
   await say(page, "Fill it all in");
   await expect(tableRow(page, "Company")).toContainText("Acme, Inc.");
 
@@ -214,6 +224,7 @@ test("Download Markdown saves the completed NDA", async ({ page }) => {
 test("Download PDF opens the print dialog with only the agreement showing", async ({ page }, testInfo) => {
   await mockChat(page, () => ({ reply: "All set.", changes: filledIn }));
   await signInThroughUi(page);
+  await chooseDocument(page, "mutual-nda");
   await say(page, "Fill it all in");
   await expect(tableRow(page, "Company")).toContainText("Acme, Inc.");
 
@@ -231,7 +242,7 @@ test("Download PDF opens the print dialog with only the agreement showing", asyn
   await expect(page.getByRole("heading", { name: "Draft with AI" })).toBeHidden();
   await expect(messageBox(page)).toBeHidden();
   await expect(page.getByRole("button", { name: "Download PDF" })).toBeHidden();
-  await expect(page.getByText("Mutual NDA Creator")).toBeHidden();
+  await expect(page.getByText("Legal Document Creator")).toBeHidden();
   await expect(preview(page)).toBeVisible();
 
   await page.screenshot({ path: testInfo.outputPath("3-print-view.png"), fullPage: true });
@@ -242,6 +253,7 @@ test("works on a phone-sized screen", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockChat(page, () => ({ reply: "Noted.", changes: { party1: { company: "Acme, Inc." } } }));
   await signInThroughUi(page);
+  await chooseDocument(page, "mutual-nda");
   await say(page, "Acme, Inc.");
   await expect(tableRow(page, "Company")).toContainText("Acme, Inc.");
 
@@ -258,6 +270,7 @@ test("the agreement appears with the first filled-in detail, with blanks for the
     changes: { party1: { company: "Acme, Inc." } },
   }));
   await signInThroughUi(page);
+  await chooseDocument(page, "mutual-nda");
   await say(page, "Acme, Inc.");
 
   await expect(emptyDocument(page)).toHaveCount(0);
@@ -274,6 +287,7 @@ test("the agreement appears with the first filled-in detail, with blanks for the
 test("a reply that fills in nothing keeps the document area empty", async ({ page }) => {
   await mockChat(page, () => ({ reply: "No problem. What is your company's full legal name?" }));
   await signInThroughUi(page);
+  await chooseDocument(page, "mutual-nda");
   await say(page, "Hi, what do you need from me?");
 
   await expect(conversation(page)).toContainText("No problem.");
@@ -285,6 +299,7 @@ test("on a wide screen the document is on the left and the chat takes at least h
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockChat(page, () => ({ reply: "unused" }));
   await signInThroughUi(page);
+  await chooseDocument(page, "mutual-nda");
 
   const docBox = (await emptyDocument(page).boundingBox())!;
   const chatBox = (await conversation(page).boundingBox())!;
@@ -297,11 +312,13 @@ test("on a wide screen the document is on the left and the chat takes at least h
 test("refreshing the page starts a fresh conversation and an empty document", async ({ page }) => {
   await mockChat(page, () => ({ reply: "Noted.", changes: { governingLaw: "Delaware" } }));
   await signInThroughUi(page);
+  await chooseDocument(page, "mutual-nda");
   await say(page, "Delaware law please");
   await expect(preview(page)).toContainText("Governing Law: State of Delaware");
 
   await page.reload();
-  await expect(conversation(page)).toContainText(GREETING);
+  await expect(conversation(page)).toContainText("What document do you need?");
+  await expect(page.getByRole("button", { name: "Start over" })).toHaveCount(0);
   await expect(conversation(page)).not.toContainText("Delaware law please");
   await expect(emptyDocument(page)).toBeVisible();
   await expect(preview(page)).toHaveCount(0);
@@ -317,6 +334,7 @@ test("the checklist above the chat ticks off steps as answers come in", async ({
         },
   );
   await signInThroughUi(page);
+  await chooseDocument(page, "mutual-nda");
 
   const steps = page.getByRole("list", { name: "Steps" });
   await expect(page.getByText("0 of 6 done")).toBeVisible();
