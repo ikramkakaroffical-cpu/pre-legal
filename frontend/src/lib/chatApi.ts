@@ -4,8 +4,8 @@ import type { ApiMessage } from "@/lib/chat";
 import type { NdaFormData } from "@/lib/nda";
 
 export type ChatRequest = { messages: ApiMessage[]; fields: NdaFormData; today: string };
-/** `fields` is unchecked here; run it through coerceNdaFields before use. */
-export type ChatReply = { reply: string; fields: unknown; updated: string[] };
+/** `fields` and `confirmed` are unchecked here; run them through coerceNdaFields / coerceConfirmed. */
+export type ChatReply = { reply: string; fields: unknown; updated: string[]; confirmed: unknown };
 
 export class ChatApiError extends Error {
   constructor(
@@ -43,7 +43,7 @@ export async function sendChat(body: ChatRequest, signal?: AbortSignal): Promise
   }
   const reply = data as Partial<ChatReply> | null;
   if (typeof reply?.reply !== "string") throw new ChatApiError(GENERIC_ERROR, response.status);
-  return { reply: reply.reply, fields: reply.fields, updated: reply.updated ?? [] };
+  return { reply: reply.reply, fields: reply.fields, updated: reply.updated ?? [], confirmed: reply.confirmed };
 }
 
 /** The message to show the user for any error thrown while chatting. */

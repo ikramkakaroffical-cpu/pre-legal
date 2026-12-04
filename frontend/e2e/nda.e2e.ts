@@ -306,3 +306,45 @@ test("refreshing the page starts a fresh conversation and an empty document", as
   await expect(emptyDocument(page)).toBeVisible();
   await expect(preview(page)).toHaveCount(0);
 });
+
+test("the checklist above the chat ticks off steps as answers come in", async ({ page }, testInfo) => {
+  await mockChat(page, (_, n) =>
+    n === 0
+      ? { reply: "Got it. What is your full name?", changes: { party1: { company: "Acme, Inc." } } }
+      : {
+          reply: "Thanks. Why are the companies sharing information?",
+          changes: { party1: { name: "Jane Doe", title: "CEO", noticeAddress: "legal@acme.com" } },
+        },
+  );
+  await signInThroughUi(page);
+
+  const steps = page.getByRole("list", { name: "Steps" });
+  await expect(page.getByText("0 of 6 done")).toBeVisible();
+  await expect(steps.getByRole("listitem")).toHaveText([
+    /Your company/,
+    /You/,
+    /Other company/,
+    /Purpose/,
+    /Dates & terms/,
+    /Law & courts/,
+  ]);
+  await expect(steps.getByRole("listitem").first()).toContainText("(to do)");
+
+  await say(page, "Acme, Inc.");
+  await expect(page.getByText("1 of 6 done")).toBeVisible();
+  await expect(steps.getByRole("listitem").first()).toContainText("(done)");
+
+  await say(page, "Jane Doe, CEO, legal@acme.com");
+  await expect(page.getByText("2 of 6 done")).toBeVisible();
+
+  // Accepting the default purpose (an unchanged value) still ticks it off.
+  await page.unrouteAll();
+  await mockChat(page, () => ({
+    reply: "Great.",
+    changes: { purpose: "Evaluating whether to enter into a business relationship with the other party." },
+  }));
+  await say(page, "yes, the default is fine");
+  await expect(page.getByText("3 of 6 done")).toBeVisible();
+
+  await page.screenshot({ path: testInfo.outputPath("5-checklist.png") });
+});

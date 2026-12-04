@@ -5,7 +5,7 @@ from datetime import date
 from anthropic import Anthropic
 from pydantic import ValidationError
 
-from app.documents.mutual_nda.merge import apply_patch
+from app.documents.mutual_nda.merge import apply_patch, confirmed_fields
 from app.documents.mutual_nda.prompt import build_system_prompt
 from app.documents.mutual_nda.schemas import ChatRequest, ChatResponse, NdaTurn
 from app.llm import MODEL, LLMBadOutput, LLMRefusal
@@ -38,4 +38,9 @@ def run_turn(client: Anthropic, request: ChatRequest) -> ChatResponse:
         raise LLMBadOutput()
 
     fields, updated = apply_patch(request.fields, turn.updates)
-    return ChatResponse(reply=turn.reply.strip(), fields=fields, updated=updated)
+    return ChatResponse(
+        reply=turn.reply.strip(),
+        fields=fields,
+        updated=updated,
+        confirmed=confirmed_fields(fields, turn.updates),
+    )

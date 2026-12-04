@@ -27,9 +27,28 @@ def apply_patch(current: NdaFields, patch: NdaPatch) -> tuple[NdaFields, list[st
     return result, updated
 
 
+def confirmed_fields(merged: NdaFields, patch: NdaPatch) -> list[str]:
+    """Names of the fields Claude set or confirmed this turn, given the merged result.
+
+    Unlike apply_patch's list, this includes values that were already the same, e.g. when the
+    user accepts a default ("1 year is fine"). Invalid values were dropped, so they don't count.
+    """
+    confirmed: list[str] = []
+    for name, value in patch.model_dump(exclude_none=True).items():
+        if name in ("party1", "party2"):
+            party = getattr(merged, name)
+            confirmed += [f"{name}.{key}" for key, v in value.items() if getattr(party, key) == _clean(v)]
+        elif getattr(merged, name) == _clean(value):
+            confirmed.append(name)
+    return confirmed
+
+
+def _clean(value: Any) -> Any:
+    return value.strip() if isinstance(value, str) else value
+
+
 def _set(model: BaseModel, key: str, value: Any) -> bool:
-    if isinstance(value, str):
-        value = value.strip()
+    value = _clean(value)
     if getattr(model, key) == value:
         return False
     try:

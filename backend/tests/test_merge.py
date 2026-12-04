@@ -1,4 +1,4 @@
-from app.documents.mutual_nda.merge import apply_patch
+from app.documents.mutual_nda.merge import apply_patch, confirmed_fields
 from app.documents.mutual_nda.schemas import DEFAULT_PURPOSE, NdaFields, Party
 from tests.helpers import party_patch, patch
 
@@ -71,3 +71,20 @@ def test_a_real_date_is_accepted():
 def test_term_choices_switch():
     fields, _ = apply_patch(NdaFields(), patch(mndaTerm="untilTerminated", confidentialityTerm="perpetuity"))
     assert (fields.mndaTerm, fields.confidentialityTerm) == ("untilTerminated", "perpetuity")
+
+
+def test_confirmed_includes_accepted_defaults_that_did_not_change():
+    p = patch(purpose=DEFAULT_PURPOSE, mndaTerm="expires", mndaTermYears=1, governingLaw="Delaware")
+    merged, updated = apply_patch(NdaFields(), p)
+    assert updated == ["governingLaw"]
+    assert sorted(confirmed_fields(merged, p)) == ["governingLaw", "mndaTerm", "mndaTermYears", "purpose"]
+
+
+def test_confirmed_includes_party_fields_and_skips_invalid_values():
+    p = patch(mndaTermYears=0, party1=party_patch(company="  Acme, Inc. "))
+    merged, _ = apply_patch(NdaFields(), p)
+    assert confirmed_fields(merged, p) == ["party1.company"]
+
+
+def test_nothing_confirmed_for_an_empty_patch():
+    assert confirmed_fields(NdaFields(), patch()) == []
