@@ -1,0 +1,377 @@
+{
+  "about": "How Pre-Legal fills in each template: the two parties, then the Cover Page details asked one at a time, grouped into checklist steps. The Mutual NDA has its own dedicated code, so it lists no fields here. Read by the backend (prompts, validation) and the frontend (cover page, checklist).",
+  "documents": [
+    {
+      "id": "mutual-nda",
+      "name": "Mutual Non-Disclosure Agreement",
+      "shortName": "Mutual NDA",
+      "file": "Mutual-NDA.md",
+      "description": "Two parties share confidential information with each other and both promise to protect it.",
+      "useWhen": "Two companies want to exchange confidential information, e.g. while exploring a business relationship.",
+      "parties": [],
+      "steps": []
+    },
+    {
+      "id": "cloud-service-agreement",
+      "name": "Cloud Service Agreement",
+      "shortName": "CSA",
+      "file": "CSA.md",
+      "description": "Standard terms for selling or buying SaaS / cloud software on a subscription.",
+      "useWhen": "A provider sells access to a hosted software product to a customer.",
+      "parties": [
+        { "key": "provider", "label": "Provider", "hint": "the company selling the cloud service" },
+        { "key": "customer", "label": "Customer", "hint": "the company buying it" }
+      ],
+      "steps": [
+        {
+          "label": "Subscription",
+          "fields": [
+            { "key": "cloudService", "label": "Cloud Service", "question": "What is the cloud service being sold?", "example": "Acme Analytics, a hosted reporting dashboard" },
+            { "key": "fees", "label": "Fees", "question": "What are the fees and how are they paid?", "example": "$1,000 per month, invoiced monthly, due in 30 days" },
+            { "key": "orderDate", "label": "Order Date", "question": "What is the order date?", "example": "today", "default": "The Effective Date" },
+            { "key": "subscriptionPeriod", "label": "Subscription Period", "question": "How long is the subscription?", "example": "12 months", "default": "1 year" },
+            { "key": "nonRenewalNoticeDate", "label": "Non-Renewal Notice Date", "question": "How much notice must be given before the end of the subscription to stop it renewing?", "example": "30 days", "default": "30 days before the end of the Subscription Period" },
+            { "key": "technicalSupport", "label": "Technical Support", "question": "What technical support does the provider give?", "example": "Email support on business days", "optional": true }
+          ]
+        },
+        {
+          "label": "Key terms",
+          "fields": [
+            { "key": "effectiveDate", "label": "Effective Date", "question": "When does the agreement start?", "example": "January 5, 2027", "default": "today" },
+            { "key": "generalCapAmount", "label": "General Cap Amount", "question": "What is the most either party can owe the other for damages?", "example": "the fees paid or payable in the 12 months before the claim", "default": "The fees paid or payable by Customer in the 12 months before the claim" },
+            { "key": "providerCoveredClaims", "label": "Provider Covered Claims", "question": "Which claims will the provider defend the customer against?", "example": "claims that the cloud service infringes someone's intellectual property", "optional": true },
+            { "key": "customerCoveredClaims", "label": "Customer Covered Claims", "question": "Which claims will the customer defend the provider against?", "example": "claims that the customer's data infringes someone's rights", "optional": true },
+            { "key": "dpa", "label": "DPA", "question": "Is there a Data Processing Agreement for personal data? If so, which one?", "example": "the Common Paper DPA signed on the same date", "optional": true }
+          ]
+        },
+        {
+          "label": "Law & courts",
+          "fields": [
+            { "key": "governingLaw", "label": "Governing Law", "question": "Which US state's laws apply?", "example": "Delaware" },
+            { "key": "chosenCourts", "label": "Chosen Courts", "question": "Which courts handle disputes?", "example": "the state and federal courts in New Castle County, Delaware" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "software-license-agreement",
+      "name": "Software License Agreement",
+      "shortName": "Software License",
+      "file": "Software-License-Agreement.md",
+      "description": "Standard terms for licensing software that the customer installs and runs itself.",
+      "useWhen": "A provider licenses downloadable or self-hosted software rather than a hosted service.",
+      "parties": [
+        { "key": "provider", "label": "Provider", "hint": "the company licensing the software" },
+        { "key": "customer", "label": "Customer", "hint": "the company using it" }
+      ],
+      "steps": [
+        {
+          "label": "License",
+          "fields": [
+            { "key": "software", "label": "Software", "question": "What software is being licensed?", "example": "Acme Desktop Studio, version 5" },
+            { "key": "permittedUses", "label": "Permitted Uses", "question": "What may the customer use the software for?", "example": "internal business purposes only" },
+            { "key": "licenseLimits", "label": "License Limits", "question": "Are there limits on the license, such as seats or devices?", "example": "up to 50 named users", "optional": true },
+            { "key": "fees", "label": "Fees", "question": "What are the license fees?", "example": "$20,000 per year" },
+            { "key": "paymentProcess", "label": "Payment Process", "question": "How are fees invoiced and paid?", "example": "invoiced yearly in advance, due within 30 days" },
+            { "key": "orderDate", "label": "Order Date", "question": "What is the order date?", "example": "today", "default": "The Effective Date" },
+            { "key": "subscriptionPeriod", "label": "Subscription Period", "question": "How long does the license last?", "example": "1 year", "default": "1 year" },
+            { "key": "nonRenewalNoticeDate", "label": "Non-Renewal Notice Date", "question": "How much notice must be given to stop the license renewing?", "example": "30 days", "default": "30 days before the end of the Subscription Period" },
+            { "key": "warrantyPeriod", "label": "Warranty Period", "question": "For how long does the provider promise the software works as described?", "example": "90 days from delivery", "default": "90 days from delivery" },
+            { "key": "deletionProcedure", "label": "Deletion Procedure", "question": "How must the customer remove the software when the license ends?", "example": "delete all copies within 30 days and confirm in writing", "default": "Delete all copies within 30 days and confirm in writing" }
+          ]
+        },
+        {
+          "label": "Key terms",
+          "fields": [
+            { "key": "effectiveDate", "label": "Effective Date", "question": "When does the agreement start?", "example": "January 5, 2027", "default": "today" },
+            { "key": "generalCapAmount", "label": "General Cap Amount", "question": "What is the most either party can owe the other for damages?", "example": "the fees paid or payable in the 12 months before the claim", "default": "The fees paid or payable by Customer in the 12 months before the claim" },
+            { "key": "increasedCapAmount", "label": "Increased Cap Amount", "question": "Is there a higher cap for certain serious claims? If so, how much?", "example": "3 times the General Cap Amount", "optional": true },
+            { "key": "increasedClaims", "label": "Increased Claims", "question": "Which claims use the higher cap?", "example": "breaches of confidentiality", "optional": true },
+            { "key": "unlimitedClaims", "label": "Unlimited Claims", "question": "Are any claims not capped at all?", "example": "fraud or wilful misconduct", "optional": true },
+            { "key": "providerCoveredClaims", "label": "Provider Covered Claims", "question": "Which claims will the provider defend the customer against?", "example": "claims that the software infringes someone's intellectual property", "optional": true },
+            { "key": "customerCoveredClaims", "label": "Customer Covered Claims", "question": "Which claims will the customer defend the provider against?", "example": "claims caused by the customer's misuse of the software", "optional": true },
+            { "key": "additionalWarranties", "label": "Additional Warranties", "question": "Are there any extra promises about the software?", "example": "the software has no known malware", "optional": true }
+          ]
+        },
+        {
+          "label": "Law & courts",
+          "fields": [
+            { "key": "governingLaw", "label": "Governing Law", "question": "Which US state's laws apply?", "example": "Delaware" },
+            { "key": "chosenCourts", "label": "Chosen Courts", "question": "Which courts handle disputes?", "example": "the state and federal courts in New Castle County, Delaware" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "service-level-agreement",
+      "name": "Service Level Agreement",
+      "shortName": "SLA",
+      "file": "SLA.md",
+      "description": "Uptime and support response commitments, with service credits if targets are missed.",
+      "useWhen": "Added to a Cloud Service Agreement when the customer needs uptime or support guarantees.",
+      "parties": [
+        { "key": "provider", "label": "Provider", "hint": "the company running the service" },
+        { "key": "customer", "label": "Customer", "hint": "the company using it" }
+      ],
+      "steps": [
+        {
+          "label": "Uptime",
+          "fields": [
+            { "key": "targetUptime", "label": "Target Uptime", "question": "What uptime does the provider promise each month?", "example": "99.9%", "default": "99.9%" },
+            { "key": "scheduledDowntime", "label": "Scheduled Downtime", "question": "When may the provider take the service down for planned maintenance?", "example": "Sundays 1–3 am Eastern, with 48 hours' notice" },
+            { "key": "uptimeCredit", "label": "Uptime Credit", "question": "What credit does the customer get if uptime is missed?", "example": "10% of that month's fees", "default": "10% of the monthly fees for the affected month" }
+          ]
+        },
+        {
+          "label": "Support",
+          "fields": [
+            { "key": "supportChannel", "label": "Support Channel", "question": "How does the customer contact support?", "example": "support@provider.com" },
+            { "key": "targetResponseTime", "label": "Target Response Time", "question": "How fast must support respond?", "example": "4 business hours", "default": "1 business day" },
+            { "key": "responseTimeCredit", "label": "Response Time Credit", "question": "What credit does the customer get if a response is late?", "example": "5% of that month's fees", "default": "5% of the monthly fees for the affected month" },
+            { "key": "subscriptionPeriod", "label": "Subscription Period", "question": "Which subscription does this SLA cover, and for how long?", "example": "the 12-month subscription under the Cloud Service Agreement" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "data-processing-agreement",
+      "name": "Data Processing Agreement",
+      "shortName": "DPA",
+      "file": "DPA.md",
+      "description": "Terms for how a provider processes the customer's personal data (GDPR / privacy law compliance).",
+      "useWhen": "The provider will handle personal data on the customer's behalf.",
+      "parties": [
+        { "key": "provider", "label": "Provider", "hint": "the company processing the personal data" },
+        { "key": "customer", "label": "Customer", "hint": "the company whose personal data it is" }
+      ],
+      "steps": [
+        {
+          "label": "The data",
+          "fields": [
+            { "key": "agreement", "label": "Agreement", "question": "Which main agreement does this DPA belong to?", "example": "the Cloud Service Agreement dated January 5, 2027" },
+            { "key": "natureAndPurposeOfProcessing", "label": "Nature and Purpose of Processing", "question": "What will the provider do with the personal data, and why?", "example": "store and analyse customer records to provide the service" },
+            { "key": "categoriesOfDataSubjects", "label": "Categories of Data Subjects", "question": "Whose personal data is it?", "example": "the customer's employees and end users" },
+            { "key": "categoriesOfPersonalData", "label": "Categories of Personal Data", "question": "What kinds of personal data are involved?", "example": "names, email addresses, usage logs" },
+            { "key": "specialCategoryData", "label": "Special Category Data", "question": "Is any sensitive data involved, such as health or religion?", "example": "None", "default": "None" },
+            { "key": "specialCategoryDataRestrictions", "label": "Special Category Data Restrictions or Safeguards", "question": "If there is sensitive data, what extra safeguards apply?", "example": "encrypted at rest and access limited to two engineers", "optional": true },
+            { "key": "durationOfProcessing", "label": "Duration of Processing", "question": "How long will the data be processed?", "example": "for the term of the Agreement", "default": "For the term of the Agreement" },
+            { "key": "frequencyOfTransfer", "label": "Frequency of Transfer", "question": "How often is data transferred?", "example": "continuously", "default": "Continuous" }
+          ]
+        },
+        {
+          "label": "Security",
+          "fields": [
+            { "key": "approvedSubprocessors", "label": "Approved Subprocessors", "question": "Which other companies may the provider use to process the data?", "example": "Amazon Web Services (hosting)" },
+            { "key": "securityPolicy", "label": "Security Policy", "question": "Which security policy does the provider follow?", "example": "the policy at provider.com/security" },
+            { "key": "providerSecurityContact", "label": "Provider Security Contact", "question": "Who should be contacted about security incidents?", "example": "security@provider.com" },
+            { "key": "governingMemberState", "label": "Governing Member State", "question": "Which EU country's law governs the data transfer clauses?", "example": "Ireland", "default": "Ireland" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "business-associate-agreement",
+      "name": "Business Associate Agreement",
+      "shortName": "BAA",
+      "file": "BAA.md",
+      "description": "HIPAA terms for a provider that handles protected health information for a covered entity.",
+      "useWhen": "The provider will create, receive or store protected health information (US healthcare).",
+      "parties": [
+        { "key": "provider", "label": "Provider", "hint": "the business associate handling health information" },
+        { "key": "company", "label": "Company", "hint": "the covered entity, e.g. a clinic or health plan" }
+      ],
+      "steps": [
+        {
+          "label": "Key terms",
+          "fields": [
+            { "key": "agreement", "label": "Agreement", "question": "Which main agreement does this BAA belong to?", "example": "the Cloud Service Agreement dated January 5, 2027" },
+            { "key": "baaEffectiveDate", "label": "BAA Effective Date", "question": "When does the BAA start?", "example": "January 5, 2027", "default": "today" },
+            { "key": "breachNotificationPeriod", "label": "Breach Notification Period", "question": "How quickly must the provider report a breach?", "example": "within 10 days of discovery", "default": "Within 10 business days of discovery" },
+            { "key": "limitations", "label": "Limitations", "question": "Are there limits on how the provider may use health information?", "example": "no de-identification or data aggregation", "optional": true }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-addendum",
+      "name": "AI Addendum",
+      "shortName": "AI Addendum",
+      "file": "AI-Addendum.md",
+      "description": "Terms covering AI features: use of customer data for training, ownership of inputs and outputs.",
+      "useWhen": "The product includes AI or machine-learning features.",
+      "parties": [
+        { "key": "provider", "label": "Provider", "hint": "the company offering the AI features" },
+        { "key": "customer", "label": "Customer", "hint": "the company using them" }
+      ],
+      "steps": [
+        {
+          "label": "Training",
+          "fields": [
+            { "key": "trainingData", "label": "Training Data", "question": "Which customer data, if any, may the provider use to train AI models?", "example": "none, or anonymised usage statistics", "default": "None" },
+            { "key": "trainingPurposes", "label": "Training Purposes", "question": "For what purposes may that data be used in training?", "example": "improving the product's own features only", "optional": true },
+            { "key": "trainingRestrictions", "label": "Training Restrictions", "question": "What limits apply to training?", "example": "no training of models shared with other customers", "optional": true },
+            { "key": "improvementRestrictions", "label": "Improvement Restrictions", "question": "Are there limits on using customer data to improve the product?", "example": "no use of customer content for improvements", "optional": true }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "professional-services-agreement",
+      "name": "Professional Services Agreement",
+      "shortName": "PSA",
+      "file": "PSA.md",
+      "description": "Standard terms for services work (consulting, implementation, development) delivered under Statements of Work.",
+      "useWhen": "A provider performs services for a customer, scoped in one or more SOWs.",
+      "parties": [
+        { "key": "provider", "label": "Provider", "hint": "the company doing the work" },
+        { "key": "customer", "label": "Customer", "hint": "the company paying for it" }
+      ],
+      "steps": [
+        {
+          "label": "The work",
+          "fields": [
+            { "key": "deliverables", "label": "Deliverables", "question": "What will the provider deliver?", "example": "a redesigned website and a style guide" },
+            { "key": "fees", "label": "Fees", "question": "What are the fees?", "example": "$40,000 fixed, half up front" },
+            { "key": "paymentPeriod", "label": "Payment Period", "question": "How long does the customer have to pay each invoice?", "example": "30 days", "default": "30 days from the invoice date" },
+            { "key": "customerObligations", "label": "Customer Obligations", "question": "What must the customer provide for the work?", "example": "timely feedback and access to brand assets", "optional": true },
+            { "key": "sowTerm", "label": "SOW Term", "question": "How long does the Statement of Work last?", "example": "until the deliverables are accepted" },
+            { "key": "rejectionPeriod", "label": "Rejection Period", "question": "How long does the customer have to reject a deliverable?", "example": "10 business days", "default": "10 business days after delivery" },
+            { "key": "resubmissionPeriod", "label": "Resubmission Period", "question": "How long does the provider have to fix and resubmit it?", "example": "10 business days", "default": "10 business days after rejection" },
+            { "key": "timeOfAssignment", "label": "Time of Assignment", "question": "When does ownership of the deliverables pass to the customer?", "example": "on full payment", "default": "On payment in full for the Deliverable" }
+          ]
+        },
+        {
+          "label": "Key terms",
+          "fields": [
+            { "key": "effectiveDate", "label": "Effective Date", "question": "When does the agreement start?", "example": "January 5, 2027", "default": "today" },
+            { "key": "generalCapAmount", "label": "General Cap Amount", "question": "What is the most either party can owe the other for damages?", "example": "the fees paid or payable in the 12 months before the claim", "default": "The fees paid or payable by Customer in the 12 months before the claim" },
+            { "key": "increasedCapAmount", "label": "Increased Cap Amount", "question": "Is there a higher cap for certain serious claims?", "example": "3 times the General Cap Amount", "optional": true },
+            { "key": "increasedClaims", "label": "Increased Claims", "question": "Which claims use the higher cap?", "example": "breaches of confidentiality", "optional": true },
+            { "key": "unlimitedClaims", "label": "Unlimited Claims", "question": "Are any claims not capped at all?", "example": "fraud or wilful misconduct", "optional": true },
+            { "key": "providerCoveredClaims", "label": "Provider Covered Claims", "question": "Which claims will the provider defend the customer against?", "example": "claims that the deliverables infringe someone's intellectual property", "optional": true },
+            { "key": "customerCoveredClaims", "label": "Customer Covered Claims", "question": "Which claims will the customer defend the provider against?", "example": "claims about materials the customer supplied", "optional": true },
+            { "key": "additionalWarranties", "label": "Additional Warranties", "question": "Are there any extra promises about the work?", "example": "the work meets WCAG 2.1 AA", "optional": true },
+            { "key": "insuranceMinimums", "label": "Insurance Minimums", "question": "What insurance must the provider carry?", "example": "$1M general liability", "optional": true },
+            { "key": "customerPolicies", "label": "Customer Policies", "question": "Which customer policies must the provider follow?", "example": "the customer's on-site safety policy", "optional": true },
+            { "key": "securityPolicy", "label": "Security Policy", "question": "Which security policy applies?", "example": "the provider's policy at provider.com/security", "optional": true },
+            { "key": "dpa", "label": "DPA", "question": "Is there a Data Processing Agreement for personal data?", "example": "None", "optional": true }
+          ]
+        },
+        {
+          "label": "Law & courts",
+          "fields": [
+            { "key": "governingLaw", "label": "Governing Law", "question": "Which US state's laws apply?", "example": "Delaware" },
+            { "key": "chosenCourts", "label": "Chosen Courts", "question": "Which courts handle disputes?", "example": "the state and federal courts in New Castle County, Delaware" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pilot-agreement",
+      "name": "Pilot Agreement",
+      "shortName": "Pilot",
+      "file": "Pilot-Agreement.md",
+      "description": "Short-term trial or evaluation of a product before a full commercial agreement.",
+      "useWhen": "A prospective customer wants to test a product before committing to a CSA or Software License.",
+      "parties": [
+        { "key": "provider", "label": "Provider", "hint": "the company offering the product" },
+        { "key": "customer", "label": "Customer", "hint": "the company trying it" }
+      ],
+      "steps": [
+        {
+          "label": "Pilot",
+          "fields": [
+            { "key": "product", "label": "Product", "question": "What product is being trialled?", "example": "Acme Analytics" },
+            { "key": "effectiveDate", "label": "Effective Date", "question": "When does the pilot start?", "example": "January 5, 2027", "default": "today" },
+            { "key": "pilotPeriod", "label": "Pilot Period", "question": "How long does the pilot last?", "example": "30 days", "default": "30 days from the Effective Date" },
+            { "key": "fees", "label": "Fees", "question": "Is the pilot free, or is there a fee?", "example": "free", "default": "None" },
+            { "key": "generalCapAmount", "label": "General Cap Amount", "question": "What is the most either party can owe the other for damages?", "example": "$10,000", "default": "$10,000" }
+          ]
+        },
+        {
+          "label": "Law & courts",
+          "fields": [
+            { "key": "governingLaw", "label": "Governing Law", "question": "Which US state's laws apply?", "example": "Delaware" },
+            { "key": "chosenCourts", "label": "Chosen Courts", "question": "Which courts handle disputes?", "example": "the state and federal courts in New Castle County, Delaware" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "design-partner-agreement",
+      "name": "Design Partner Agreement",
+      "shortName": "Design Partner",
+      "file": "Design-Partner-Agreement.md",
+      "description": "Early-access agreement where a partner uses a pre-release product and gives feedback.",
+      "useWhen": "A startup gives an early customer access to a product in development in exchange for feedback.",
+      "parties": [
+        { "key": "provider", "label": "Provider", "hint": "the company building the product" },
+        { "key": "partner", "label": "Partner", "hint": "the early user giving feedback" }
+      ],
+      "steps": [
+        {
+          "label": "Program",
+          "fields": [
+            { "key": "program", "label": "Program", "question": "What is the design partner program? Describe the product and what the partner will do.", "example": "early access to Acme Analytics beta, with a monthly feedback call" },
+            { "key": "effectiveDate", "label": "Effective Date", "question": "When does it start?", "example": "January 5, 2027", "default": "today" },
+            { "key": "term", "label": "Term", "question": "How long does it last?", "example": "6 months", "default": "6 months from the Effective Date" },
+            { "key": "fees", "label": "Fees", "question": "Does the partner pay anything?", "example": "free", "default": "None" }
+          ]
+        },
+        {
+          "label": "Law & courts",
+          "fields": [
+            { "key": "governingLaw", "label": "Governing Law", "question": "Which US state's laws apply?", "example": "Delaware" },
+            { "key": "chosenCourts", "label": "Chosen Courts", "question": "Which courts handle disputes?", "example": "the state and federal courts in New Castle County, Delaware" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "partnership-agreement",
+      "name": "Partnership Agreement",
+      "shortName": "Partnership",
+      "file": "Partnership-Agreement.md",
+      "description": "General terms for a business partnership: each party's obligations, optional fees, and a trademark license for brand use.",
+      "useWhen": "Two companies collaborate commercially (e.g. co-marketing or joint offerings) without one simply buying from the other.",
+      "parties": [
+        { "key": "company", "label": "Company", "hint": "the first company" },
+        { "key": "partner", "label": "Partner", "hint": "the company it partners with" }
+      ],
+      "steps": [
+        {
+          "label": "Business terms",
+          "fields": [
+            { "key": "obligations", "label": "Obligations", "question": "What will each company do in the partnership?", "example": "Company lists Partner's app in its marketplace; Partner co-hosts two webinars a year" },
+            { "key": "territory", "label": "Territory", "question": "Where does the partnership apply?", "example": "worldwide", "default": "Worldwide" },
+            { "key": "endDate", "label": "End Date", "question": "When does the partnership end?", "example": "2 years after the Effective Date", "default": "1 year after the Effective Date" },
+            { "key": "paymentSchedule", "label": "Payment Schedule", "question": "Does either company pay the other? If so, how much and when?", "example": "None", "default": "None" },
+            { "key": "paymentProcess", "label": "Payment Process", "question": "How are payments invoiced and made?", "example": "invoiced quarterly, due in 30 days", "optional": true },
+            { "key": "brandGuidelines", "label": "Brand Guidelines", "question": "Which brand guidelines apply when using each other's logos?", "example": "each party's guidelines on its website", "optional": true }
+          ]
+        },
+        {
+          "label": "Key terms",
+          "fields": [
+            { "key": "effectiveDate", "label": "Effective Date", "question": "When does the agreement start?", "example": "January 5, 2027", "default": "today" },
+            { "key": "generalCapAmount", "label": "General Cap Amount", "question": "What is the most either party can owe the other for damages?", "example": "$50,000", "default": "$50,000" },
+            { "key": "increasedCapAmount", "label": "Increased Cap Amount", "question": "Is there a higher cap for certain serious claims?", "example": "$250,000", "optional": true },
+            { "key": "increasedClaims", "label": "Increased Claims", "question": "Which claims use the higher cap?", "example": "breaches of confidentiality", "optional": true },
+            { "key": "unlimitedClaims", "label": "Unlimited Claims", "question": "Are any claims not capped at all?", "example": "fraud or wilful misconduct", "optional": true },
+            { "key": "companyCoveredClaims", "label": "Company Covered Claims", "question": "Which claims will the company defend the partner against?", "example": "claims that the company's trademarks infringe someone's rights", "optional": true },
+            { "key": "partnerCoveredClaims", "label": "Partner Covered Claims", "question": "Which claims will the partner defend the company against?", "example": "claims that the partner's trademarks infringe someone's rights", "optional": true },
+            { "key": "additionalWarranties", "label": "Additional Warranties", "question": "Are there any extra promises either side makes?", "example": "None", "optional": true },
+            { "key": "dpa", "label": "DPA", "question": "Is there a Data Processing Agreement for personal data?", "example": "None", "optional": true }
+          ]
+        },
+        {
+          "label": "Law & courts",
+          "fields": [
+            { "key": "governingLaw", "label": "Governing Law", "question": "Which US state's laws apply?", "example": "Delaware" },
+            { "key": "chosenCourts", "label": "Chosen Courts", "question": "Which courts handle disputes?", "example": "the state and federal courts in New Castle County, Delaware" }
+          ]
+        }
+      ]
+    }
+  ]
+}

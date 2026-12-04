@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coerceNdaFields, greetingMessage, newMessage, toApiMessages } from "./chat";
+import { coerceNdaFields, localMessage, markAllLocal, newMessage, selectionGreeting, toApiMessages } from "./chat";
 import { ChatApiError, describeError } from "./chatApi";
 import { defaultNdaFormData, type NdaFormData } from "./nda";
 
@@ -19,11 +19,27 @@ const filled: NdaFormData = {
 
 describe("toApiMessages", () => {
   it("drops the greeting and keeps only role and content", () => {
-    const messages = [greetingMessage(), newMessage("user", "Hi"), newMessage("assistant", "Hello")];
+    const messages = [localMessage("Hi! What document?"), newMessage("user", "Hi"), newMessage("assistant", "Hello")];
     expect(toApiMessages(messages)).toEqual([
       { role: "user", content: "Hi" },
       { role: "assistant", content: "Hello" },
     ]);
+  });
+});
+
+describe("markAllLocal", () => {
+  it("keeps the messages on screen but stops them being sent", () => {
+    const messages = markAllLocal([newMessage("user", "A pilot please"), newMessage("assistant", "Great.")]);
+    expect(messages.map((m) => m.content)).toEqual(["A pilot please", "Great."]);
+    expect(toApiMessages(messages)).toEqual([]);
+  });
+});
+
+describe("selectionGreeting", () => {
+  it("asks what document is needed and lists the options", () => {
+    const text = selectionGreeting(["Mutual NDA", "Pilot Agreement"]);
+    expect(text).toContain("What document do you need?");
+    expect(text).toContain("Mutual NDA, Pilot Agreement.");
   });
 });
 

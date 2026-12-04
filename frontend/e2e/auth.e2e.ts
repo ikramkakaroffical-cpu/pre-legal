@@ -30,7 +30,7 @@ test("blank fields show an error and stay on the login page", async ({ page }) =
 test("any email and password sign in, and a reload stays signed in", async ({ page }) => {
   await signInThroughUi(page, "x", "y");
   await expect(page.getByRole("heading", { name: "Draft with AI" })).toBeVisible();
-  await expect(page).toHaveTitle("Mutual NDA Creator | Pre-Legal");
+  await expect(page).toHaveTitle("Legal Document Creator | Pre-Legal");
 
   await page.reload();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();

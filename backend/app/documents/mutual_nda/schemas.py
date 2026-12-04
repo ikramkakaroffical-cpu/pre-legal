@@ -8,7 +8,9 @@ are used by the browser, the API and Claude, with no mapping layer.
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.documents.conversation import ConversationRequest
 
 DEFAULT_PURPOSE = "Evaluating whether to enter into a business relationship with the other party."
 
@@ -89,22 +91,8 @@ class NdaTurn(BaseModel):
 # ---- HTTP request / response ----
 
 
-class ChatMessage(BaseModel):
-    role: Literal["user", "assistant"]
-    content: str = Field(min_length=1, max_length=4000)
-
-
-class ChatRequest(BaseModel):
-    messages: list[ChatMessage] = Field(min_length=1, max_length=60)
+class ChatRequest(ConversationRequest):
     fields: NdaFields
-    today: date | None = None  # the user's local date; the server's date is the fallback
-
-    @model_validator(mode="after")
-    def _starts_and_ends_with_user(self) -> "ChatRequest":
-        # Claude needs the conversation to start with the user, and we answer the last user message.
-        if self.messages[0].role != "user" or self.messages[-1].role != "user":
-            raise ValueError("messages must start and end with a user message")
-        return self
 
 
 class ChatResponse(BaseModel):

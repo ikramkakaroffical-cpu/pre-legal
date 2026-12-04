@@ -6,6 +6,11 @@
  * The same Markdown drives the on-screen preview and the downloaded file.
  */
 
+import { fill, fillCell, slug } from "./markdown";
+
+// Kept here too, so existing imports of prepareStandardTerms from "@/lib/nda" keep working.
+export { prepareStandardTerms } from "./markdown";
+
 export type Party = {
   name: string;
   title: string;
@@ -86,30 +91,6 @@ function years(count: number): string {
   return `${count} year${count === 1 ? "" : "s"}`;
 }
 
-/** Escape characters that Markdown would treat as formatting, so user text shows exactly as typed. */
-function escapeMarkdown(text: string): string {
-  return text
-    .replace(/[\\`*_[\]<>#|~]/g, "\\$&")
-    .replace(/^(\s*)([-+=])/gm, "$1\\$2") // a line starting "-", "+" or "=" could become a bullet, rule or heading
-    .replace(/^(\s*)(\d+)([.)])/gm, "$1$2\\$3"); // a line starting "1." or "1)" would become a numbered list
-}
-
-/** User text, escaped, or a bracketed placeholder when left blank. Line breaks are kept. */
-function fill(value: string, placeholder: string): string {
-  const trimmed = value.trim();
-  return trimmed ? escapeMarkdown(trimmed).replace(/\n/g, "  \n") : `[${placeholder}]`;
-}
-
-/** Same as fill(), but safe inside a single table cell (no line breaks). */
-function fillCell(value: string, placeholder: string): string {
-  return fill(value.replace(/\s*\n\s*/g, ", "), placeholder);
-}
-
-/** Standard Terms Markdown, with the template's <span> field markers turned into italics. */
-export function prepareStandardTerms(markdown: string): string {
-  return markdown.replace(/<span class="[^"]*">(.*?)<\/span>/g, "_$1_").trim();
-}
-
 function coverPage(data: NdaFormData): string {
   const { party1: p1, party2: p2 } = data;
 
@@ -177,8 +158,6 @@ export function buildNdaMarkdown(data: NdaFormData, standardTerms: string): stri
 
 /** A tidy download file name, e.g. "Mutual-NDA-Acme-Inc-Globex.md". */
 export function ndaFileName(data: NdaFormData): string {
-  const slug = (text: string) =>
-    text.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "");
   const parts = ["Mutual-NDA", slug(data.party1.company), slug(data.party2.company)];
   return `${parts.filter(Boolean).join("-")}.md`;
 }
