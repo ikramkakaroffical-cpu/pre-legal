@@ -118,3 +118,20 @@ body {
     margin: 0;
   }
 }
+
+/* The "Draft, subject to legal review" notice under the title: an amber callout. */
+.nda-document blockquote {
+  margin: 0 0 1.5rem;
+  border-left: 4px solid #ecad0a;
+  border-radius: 0.5rem;
+  background: #fef9e7;
+  padding: 0.85rem 1.1rem;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #5c4405;
+}
+
+.nda-document blockquote p {
+  margin: 0;
+}

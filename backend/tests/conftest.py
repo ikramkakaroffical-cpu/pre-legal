@@ -62,8 +62,22 @@ class FakeAnthropic:
         return SimpleNamespace(parsed_output=self.turn, stop_reason=self.stop_reason)
 
 
+def sign_up(client: TestClient, email: str = "jane@acme.com", password: str = "correct horse") -> None:
+    """Create an account through the API; the TestClient keeps the session cookie."""
+    response = client.post("/api/auth/signup", json={"email": email, "password": password})
+    assert response.status_code == 201, response.text
+
+
 @pytest.fixture
-def fake_llm(app: FastAPI) -> FakeAnthropic:
+def signed_in(client: TestClient) -> TestClient:
+    """The client, signed in as a fresh user."""
+    sign_up(client)
+    return client
+
+
+@pytest.fixture
+def fake_llm(app: FastAPI, signed_in: TestClient) -> FakeAnthropic:
+    """A fake Claude. The chat needs a signed-in user, so this also signs the client in."""
     fake = FakeAnthropic()
     app.dependency_overrides[get_llm_client] = lambda: fake
     return fake

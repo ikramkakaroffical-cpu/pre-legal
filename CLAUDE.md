@@ -10,9 +10,18 @@ The available documents are covered in the templates.json file in the templates 
 
 ## Current status
 
-Done and merged to `main`: PL-2 (templates dataset), PL-3 (NDA prototype), PL-4 (V1 foundation), PL-5 (AI chat, PRs #7 and #8). PL-6 (all document types) is on branch `PL-6-all-documents`. Next: PL-7 (multiple users and polish).
+Done and merged to `main`: PL-2 (templates dataset), PL-3 (NDA prototype), PL-4 (V1 foundation), PL-5 (AI chat, PRs #7 and #8), PL-6 (all document types, PR #9). PL-7 (accounts, saved documents, polish) is on branch `PL-7-users-and-polish`. All Jira tickets are then done.
 
-- **Stack:** a statically exported Next.js frontend served by a FastAPI backend in one Docker container, with a fake (browser-only) login and a temporary SQLite database.
+- **Stack:** a statically exported Next.js frontend served by a FastAPI backend in one Docker container, with a temporary SQLite database that is rebuilt empty on every start (users, sessions, drafts).
+- **Accounts:**
+  - Sign up and sign in at `/signup/` and `/login/`, through `/api/auth/*` (`backend/app/auth.py`, `app/api/auth.py`).
+  - Passwords are hashed with scrypt. The session token is in an HttpOnly cookie.
+  - The chat endpoints need a signed-in user.
+  - On the frontend, `SessionProvider` holds who is signed in, and `AuthGate` protects the app.
+- **My documents:**
+  - `/api/drafts` (`app/api/drafts.py`) stores each user's drafts. Every user sees only their own.
+  - The workspace auto-saves the whole screen after every answer: document type, chat, details and checklist progress. Reopening a draft puts the user back where they left off (`lib/drafts.ts`, `AppShell.tsx`, `Sidebar.tsx`).
+- **Disclaimer:** every document carries a "Draft, subject to legal review" notice under its title (`withDraftNotice` in `lib/markdown.ts`). It appears on screen, in the PDF and in the Markdown download.
 - **All 11 documents** can be drafted. `templates/document-specs.json` lists them. For each of the 10 non-NDA documents it holds the two parties and the Cover Page fields (question, example, default, optional), grouped into checklist steps. The backend and the frontend both read this file.
 - **API:**
   - `/api/health`

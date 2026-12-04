@@ -35,3 +35,13 @@ export function prepareStandardTerms(markdown: string): string {
 export function slug(text: string): string {
   return text.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "");
 }
+
+export const DRAFT_NOTICE =
+  "**Draft, subject to legal review.** This document was prepared with Pre-Legal from a Common Paper standard template. It is not legal advice. Have a qualified lawyer review it before anyone signs.";
+
+/** The document with the draft notice placed right under its title (or at the top if it has none). */
+export function withDraftNotice(markdown: string): string {
+  const notice = `> ${DRAFT_NOTICE}`;
+  const match = /^# .*\n/.exec(markdown);
+  return match ? `${match[0]}\n${notice}\n${markdown.slice(match[0].length)}` : `${notice}\n\n${markdown}`;
+}

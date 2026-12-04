@@ -304,9 +304,11 @@ test("on a wide screen the document is on the left and the chat takes at least h
   const docBox = (await emptyDocument(page).boundingBox())!;
   const chatBox = (await conversation(page).boundingBox())!;
   expect(docBox.x).toBeLessThan(chatBox.x);
-  // The chat panel (heading + conversation) is the larger half.
+  // The chat panel (heading + conversation) is the larger half of the work area beside the sidebar.
   const panel = (await page.locator("aside").boundingBox())!;
-  expect(panel.width).toBeGreaterThanOrEqual(1440 / 2 - 40);
+  const workArea = (await page.locator("main").boundingBox())!;
+  expect(panel.width).toBeGreaterThan(workArea.width / 2 - 40);
+  expect(panel.width).toBeGreaterThan(docBox.width);
 });
 
 test("refreshing the page starts a fresh conversation and an empty document", async ({ page }) => {

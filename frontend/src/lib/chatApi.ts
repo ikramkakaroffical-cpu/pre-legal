@@ -1,5 +1,6 @@
 /** The only code that talks to the chat API. */
 
+import { ApiError, GENERIC_ERROR, apiRequest } from "./api";
 import type { ApiMessage } from "@/lib/chat";
 import type { DocumentFields } from "@/lib/documents";
 import type { NdaFormData } from "@/lib/nda";
@@ -16,43 +17,13 @@ export type DocumentChatRequest = { messages: ApiMessage[]; fields: DocumentFiel
 /** `fields` and `confirmed` are unchecked here; run them through coerceDocumentFields / coerceConfirmed. */
 export type DocumentChatReply = { reply: string; fields: unknown; confirmed: unknown };
 
-export class ChatApiError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-    this.name = "ChatApiError";
-  }
-}
-
-const GENERIC_ERROR = "Something went wrong. Please try again.";
-const NETWORK_ERROR = "Couldn't reach the server. Check your connection and try again.";
+// Kept under their old names so existing imports keep working.
+export { ApiError as ChatApiError, describeError } from "./api";
 
 /** POST JSON and return the answer, which must at least have a text `reply`. */
 async function post(url: string, body: unknown, signal?: AbortSignal): Promise<{ reply: string } & Record<string, unknown>> {
-  let response: Response;
-  try {
-    // Relative URL: in production FastAPI serves this page and the API from the same address.
-    response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal,
-    });
-  } catch (error) {
-    if (signal?.aborted) throw error;
-    throw new ChatApiError(NETWORK_ERROR, 0);
-  }
-
-  const data: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    // The backend sends {"detail": "<message for the user>"}; validation errors send a list instead.
-    const detail = (data as { detail?: unknown } | null)?.detail;
-    throw new ChatApiError(typeof detail === "string" ? detail : GENERIC_ERROR, response.status);
-  }
-  const reply = data as Record<string, unknown> | null;
-  if (typeof reply?.reply !== "string") throw new ChatApiError(GENERIC_ERROR, response.status);
+  const reply = (await apiRequest("POST", url, body, signal)) as Record<string, unknown> | null;
+  if (typeof reply?.reply !== "string") throw new ApiError(GENERIC_ERROR, 200);
   return reply as { reply: string } & Record<string, unknown>;
 }
 
@@ -77,9 +48,4 @@ export async function sendDocumentChat(
 ): Promise<DocumentChatReply> {
   const reply = await post(`/api/documents/${encodeURIComponent(documentId)}/chat`, body, signal);
   return { reply: reply.reply, fields: reply.fields, confirmed: reply.confirmed };
-}
-
-/** The message to show the user for any error thrown while chatting. */
-export function describeError(error: unknown): string {
-  return error instanceof ChatApiError ? error.message : GENERIC_ERROR;
 }
