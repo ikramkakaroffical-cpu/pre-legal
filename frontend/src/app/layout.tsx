@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Mutual NDA Creator | Pre-Legal",
-  description: "Fill in a short form to create a Common Paper Mutual NDA, then download it.",
+  description: "Chat with an AI assistant to create a Common Paper Mutual NDA, then download it.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
