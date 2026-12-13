@@ -98,10 +98,17 @@ def test_unreadable_output_is_a_clear_error_without_leaking_it(client, fake_llm,
     assert response.json() == {"detail": "The assistant's answer couldn't be understood. Please try again."}
 
 
-def test_without_an_api_key_the_chat_explains_what_is_missing(client):
-    response = client.post("/api/chat", json=body())
+def test_without_an_api_key_the_chat_explains_what_is_missing(signed_in):
+    response = signed_in.post("/api/chat", json=body())
     assert response.status_code == 503
     assert "CLAUDE_API_KEY" in response.json()["detail"]
+
+
+@pytest.mark.parametrize("path", ["/api/chat", "/api/select", "/api/documents/pilot-agreement/chat"])
+def test_the_chat_is_only_for_signed_in_users(client, path):
+    response = client.post(path, json=body())
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Please sign in to continue."
 
 
 @pytest.mark.parametrize(

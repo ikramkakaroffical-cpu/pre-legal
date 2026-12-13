@@ -1,8 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import AppHeader from "@/components/AppHeader";
+import AppShell from "@/components/AppShell";
 import AuthGate from "@/components/AuthGate";
-import DocumentWorkspace from "@/components/DocumentWorkspace";
 import type { DocumentSpec } from "@/lib/documents";
 import { prepareStandardTerms } from "@/lib/markdown";
 
@@ -17,12 +16,7 @@ const standardTerms = Object.fromEntries(catalog.map((doc) => [doc.id, prepareSt
 export default function Home() {
   return (
     <AuthGate>
-      <div className="flex min-h-full flex-col bg-slate-100 print:bg-white">
-        <AppHeader />
-        <main className="flex-1">
-          <DocumentWorkspace catalog={catalog} standardTerms={standardTerms} />
-        </main>
-      </div>
+      <AppShell catalog={catalog} standardTerms={standardTerms} />
     </AuthGate>
   );
 }

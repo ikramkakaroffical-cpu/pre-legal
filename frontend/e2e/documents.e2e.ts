@@ -88,7 +88,7 @@ test("choosing a document shows its first question and checklist, then the answe
   ]);
   expect(download.suggestedFilename()).toBe("Pilot-Acme-Inc-Globex.md");
   const text = readFileSync(await download.path(), "utf-8");
-  expect(text).toMatch(/^# Pilot Agreement\n\n## Cover Page/);
+  expect(text).toMatch(/^# Pilot Agreement\n\n> \*\*Draft, subject to legal review\.\*\*.*\n\n## Cover Page/);
   expect(text).toContain("| Company | Acme, Inc. | Globex |");
   expect(text).not.toContain("<span");
 

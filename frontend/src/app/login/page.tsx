@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import LoginForm from "@/components/LoginForm";
+import AuthForm from "@/components/AuthForm";
+import AuthLayout from "@/components/AuthLayout";
 
 export const metadata: Metadata = {
   title: "Sign in | Pre-Legal",
@@ -7,8 +8,8 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <main className="flex flex-1 items-center justify-center bg-slate-100 p-4">
-      <LoginForm />
-    </main>
+    <AuthLayout>
+      <AuthForm mode="signin" />
+    </AuthLayout>
   );
 }
